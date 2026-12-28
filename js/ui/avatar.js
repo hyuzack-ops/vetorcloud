@@ -1,8 +1,8 @@
 /**
  * VetorCloud — js/ui/avatar.js
  * Renderizador pixel art 32×32 em camadas usando SVG (shape-rendering: crispEdges).
- * Schema v7: 18 cortes de cabelo (inclui 4 novos femininos), 11 acessórios combináveis
- * em múltipla escolha (accessories[]) e todas as recompensas de Nível (LV 15 ao LV 50).
+ * Schema v7+: 18 cortes de cabelo, 13 acessórios combináveis em múltipla escolha
+ * (inclui Máscara Hollow Knight e Máscara da Hornet) e recompensas de Nível (LV 15 ao LV 50).
  */
 
 export const AVATAR_SIZE = 32;
@@ -94,7 +94,7 @@ function createSpriteSvg(grid, palette, attrs = {}) {
 }
 
 /* ==========================================================================
-   1. FUNDOS (32×32)
+1. FUNDOS (32×32)
    ========================================================================== */
 
 const BACKGROUNDS = {
@@ -139,7 +139,7 @@ const BACKGROUNDS = {
 };
 
 /* ==========================================================================
-   2. PELES E ROSTO (inclui pele Azul Avatar — LV 35)
+2. PELES E ROSTO (inclui pele Azul Avatar — LV 35)
    ========================================================================== */
 
 const SKINS = {
@@ -205,7 +205,7 @@ function buildHeadOnlyRects(skinId) {
 }
 
 /* ==========================================================================
-   3. OLHOS (inclui Sharingan — LV 18)
+3. OLHOS (inclui Sharingan — LV 18)
    ========================================================================== */
 
 const SHARINGAN_PREVIEW_SPRITE = {
@@ -287,7 +287,7 @@ function buildFaceRects(skinId, eyeColorId) {
 }
 
 /* ==========================================================================
-   4. CORES DE CABELO
+4. CORES DE CABELO
    ========================================================================== */
 
 const HAIR_COLORS = {
@@ -435,7 +435,7 @@ function resolveHairRects(rects, colorId) {
 }
 
 /* ==========================================================================
-   5. CORTES DE CABELO (18 cortes: boy 6 · girl 8 · unisex 4)
+5. CORTES DE CABELO (18 cortes: boy 6 · girl 8 · unisex 4)
    ========================================================================== */
 
 const HAIR_STYLES = {
@@ -683,10 +683,8 @@ const HAIR_STYLES = {
     label: 'Maria-chiquinha',
     gender: 'girl',
     backRects: [
-      // Lacinhos laterais
       r(9, 9, 1, 2, 'T'),
       r(22, 9, 1, 2, 'T'),
-      // Duas pontas laterais caindo
       r(7, 9, 2, 5, 'B'),
       r(6, 12, 2, 6, 'S'),
       r(7, 14, 2, 5, 'B'),
@@ -710,7 +708,6 @@ const HAIR_STYLES = {
     label: 'Space buns',
     gender: 'girl',
     backRects: [
-      // Dois coquinhos altos fofos
       r(8, 3, 4, 4, 'B'),
       r(9, 3, 2, 1, 'H'),
       r(10, 6, 2, 1, 'T'),
@@ -734,7 +731,6 @@ const HAIR_STYLES = {
     label: 'Meio preso',
     gender: 'girl',
     backRects: [
-      // Coquinho/laço superior + comprimento solto
       r(13, 3, 6, 3, 'B'),
       r(14, 3, 3, 1, 'H'),
       r(13, 6, 6, 1, 'T'),
@@ -845,7 +841,7 @@ const HAIR_STYLES = {
 };
 
 /* ==========================================================================
-   6. FRANJAS
+6. FRANJAS
    ========================================================================== */
 
 const BANGS = {
@@ -890,7 +886,7 @@ const BANGS = {
 };
 
 /* ==========================================================================
-   7. ROUPAS (TOPS)
+7. ROUPAS (TOPS)
    ========================================================================== */
 
 const TOPS = {
@@ -1066,7 +1062,7 @@ const TOPS = {
 };
 
 /* ==========================================================================
-   8. CALÇAS E PARTES DE BAIXO
+8. CALÇAS E PARTES DE BAIXO
    ========================================================================== */
 
 const BOTTOMS = {
@@ -1165,7 +1161,7 @@ function buildBottomRects(bottomId, skinId) {
 }
 
 /* ==========================================================================
-   9. ACESSÓRIOS COMBINÁVEIS (11 opções — múltipla escolha!)
+9. ACESSÓRIOS COMBINÁVEIS (13 opções — múltipla escolha!)
    ========================================================================== */
 
 const ACCESSORY_RENDER_ORDER = [
@@ -1180,6 +1176,8 @@ const ACCESSORY_RENDER_ORDER = [
   'acc-star-clip',
   'acc-cap',
   'acc-headphones',
+  'acc-hollow-knight',
+  'acc-hornet',
 ];
 
 const ACCESSORIES = {
@@ -1250,10 +1248,8 @@ const ACCESSORIES = {
     swatch: '#D8DEE6',
     previewViewBox: '8 12 16 7',
     rects: [
-      // Orelha esquerda
       r(10, 14, 1, 3, '#C7D0DA'),
       r(9, 15, 3, 1, '#EEF3F8'),
-      // Orelha direita
       r(21, 14, 1, 3, '#C7D0DA'),
       r(20, 15, 3, 1, '#EEF3F8'),
     ],
@@ -1263,10 +1259,8 @@ const ACCESSORIES = {
     swatch: '#1F1C1C',
     previewViewBox: '10 12 12 7',
     rects: [
-      // Base preta do queixo pra baixo (cobre boca e maxilar)
       r(11, 14, 10, 3, '#1A1818'),
       r(13, 17, 6, 1, '#121010'),
-      // Nariz + dentes brancos da caveira
       r(15, 14, 2, 1, '#D8D2CA'),
       r(12, 15, 1, 1, '#FAF7F2'),
       r(14, 15, 1, 2, '#FAF7F2'),
@@ -1292,7 +1286,6 @@ const ACCESSORIES = {
     swatch: '#FAF7F2',
     previewViewBox: '12 11 8 6',
     rects: [
-      // Faixa nasal clássica atravessando o nariz
       r(14, 13, 4, 1, '#FAF7F2'),
       r(15, 13, 2, 1, '#FFFFFF'),
       r(14, 14, 1, 1, '#E0D6C8'),
@@ -1322,10 +1315,58 @@ const ACCESSORIES = {
       r(22, 8, 3, 1, '#1C2530'),
     ],
   },
+  'acc-hollow-knight': {
+    label: 'Máscara Hollow Knight',
+    swatch: '#F4F3EE',
+    previewViewBox: '9 3 14 15',
+    rects: [
+      // Chifres bifurcados
+      r(10, 4, 1, 4, '#F4F3EE'),
+      r(11, 5, 1, 2, '#E3E1D8'),
+      r(11, 7, 1, 2, '#F4F3EE'),
+      r(9, 6, 1, 1, '#E3E1D8'),
+      r(21, 4, 1, 4, '#F4F3EE'),
+      r(20, 5, 1, 2, '#E3E1D8'),
+      r(20, 7, 1, 2, '#F4F3EE'),
+      r(22, 6, 1, 1, '#E3E1D8'),
+      // Máscara oval branca
+      r(11, 8, 10, 1, '#E3E1D8'),
+      r(10, 9, 12, 6, '#F4F3EE'),
+      r(11, 15, 10, 2, '#F4F3EE'),
+      r(13, 17, 6, 1, '#E3E1D8'),
+      // Olhos vazados escuros
+      r(12, 11, 3, 3, '#18171A'),
+      r(17, 11, 3, 3, '#18171A'),
+      r(12, 11, 1, 1, '#2F2D33'),
+      r(17, 11, 1, 1, '#2F2D33'),
+    ],
+  },
+  'acc-hornet': {
+    label: 'Máscara da Hornet',
+    swatch: '#F8F7F2',
+    previewViewBox: '9 2 14 16',
+    rects: [
+      // Chifres longos e pontudos
+      r(11, 3, 1, 6, '#F8F7F2'),
+      r(10, 5, 1, 5, '#E6E4DB'),
+      r(20, 3, 1, 6, '#F8F7F2'),
+      r(21, 5, 1, 5, '#E6E4DB'),
+      // Máscara estreita
+      r(11, 9, 10, 1, '#E6E4DB'),
+      r(10, 10, 12, 5, '#F8F7F2'),
+      r(11, 15, 10, 2, '#F8F7F2'),
+      r(13, 17, 6, 1, '#E6E4DB'),
+      // Olhos inclinados
+      r(12, 12, 3, 2, '#18171A'),
+      r(13, 14, 2, 1, '#18171A'),
+      r(17, 12, 3, 2, '#18171A'),
+      r(17, 14, 2, 1, '#18171A'),
+    ],
+  },
 };
 
 /* ==========================================================================
-   10. MASCOTES (PETS — Cachorro Orelha com orelhas caídas + Dragão Haku LV 45)
+10. MASCOTES (PETS)
    ========================================================================== */
 
 const PETS = {

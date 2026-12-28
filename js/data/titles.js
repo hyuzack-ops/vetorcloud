@@ -36,6 +36,12 @@ export const TITLES = Object.freeze([
     category: 'Nível',
     description: 'Zerou a jornada chegando ao Nível 50.',
   }),
+  Object.freeze({
+    id: 'title-baratao',
+    name: 'BARATÃO',
+    category: 'Coleção',
+    description: 'Comprou as máscaras do Hollow Knight e da Hornet na Loja.',
+  }),
 
   // Conquistas & Memes
   Object.freeze({

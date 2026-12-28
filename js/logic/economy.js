@@ -882,6 +882,10 @@ export function evaluateTitleUnlocks(state, context = {}) {
         Boolean(state.inventory?.xpBoost && state.inventory.xpBoost.remaining > 0),
     ],
     ['title-zero-preguica', todayCompletedCount >= 3],
+    [
+      'title-baratao',
+      ownedSet.has('acc-hollow-knight') && ownedSet.has('acc-hornet'),
+    ],
   ];
 
   const newlyUnlocked = [];

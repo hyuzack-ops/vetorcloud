@@ -521,7 +521,10 @@
             <h1 class="section-title" id="heading-avatar">Meu avatar</h1>
             <p class="section-subtitle">Escolha uma categoria para combinar acessórios, mudar o visual base ou equipar títulos.</p>
           </div>
-          <label class="btn btn--soft btn--sm" for="nav-shop">Ir para a Loja</label>
+          <div class="shop-head-links">
+            <button class="btn btn--sm" type="button" id="shot-avatar-btn">Tirar foto</button>
+            <label class="btn btn--soft btn--sm" for="nav-shop">Ir para a Loja</label>
+          </div>
         </div>
 
         <div class="avatar-wardrobe-layout">
@@ -630,7 +633,7 @@
             <section class="card wardrobe-block" id="wardrobe-titles-block" data-avatar-section="titles" aria-labelledby="wardrobe-titles-title" hidden>
               <div class="titles-block-head">
                 <h2 class="wardrobe-block-title" id="wardrobe-titles-title">Títulos</h2>
-                <span class="badge badge--reward"><span class="px-micro" id="wardrobe-titles-count">0/14</span></span>
+                <span class="badge badge--reward"><span class="px-micro" id="wardrobe-titles-count">0/15</span></span>
               </div>
               <p class="code-desc">Escolha um título desbloqueado para exibir abaixo do seu nome na aba Hoje e no Avatar.</p>
               <div class="titles-grid" id="wardrobe-titles-grid"></div>
@@ -701,9 +704,12 @@
               <h2 class="wardrobe-block-title" id="wardrobe-reset-title">Dados locais</h2>
               <p class="reset-desc">Apaga metas, XP, moedas, ofensiva, escudos, títulos e itens comprados deste navegador, voltando para a tela inicial.</p>
 
-              <button class="btn btn--danger-outline btn--sm" type="button" id="reset-open-btn" aria-expanded="false" aria-controls="reset-confirm-box">
-                Resetar progresso
-              </button>
+              <div class="panel-actions">
+                <button class="btn btn--soft btn--sm" type="button" id="open-changelog-btn">Ver novidades</button>
+                <button class="btn btn--danger-outline btn--sm" type="button" id="reset-open-btn" aria-expanded="false" aria-controls="reset-confirm-box">
+                  Resetar progresso
+                </button>
+              </div>
 
               <div class="reset-confirm-box" id="reset-confirm-box" role="alertdialog" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-desc" hidden>
                 <p class="reset-confirm-title" id="reset-confirm-title">Tem certeza que deseja zerar tudo?</p>
@@ -727,7 +733,10 @@
             <h1 class="section-title" id="heading-room">Meu quarto</h1>
             <p class="section-subtitle">Monte seu cantinho com móveis, lençóis, quadros, pelúcias na cama e adesivos no guarda-roupa.</p>
           </div>
-          <label class="btn btn--soft btn--sm" for="nav-shop">Comprar móveis</label>
+          <div class="shop-head-links">
+            <button class="btn btn--sm" type="button" id="shot-room-btn">Tirar foto do quarto</button>
+            <label class="btn btn--soft btn--sm" for="nav-shop">Comprar móveis</label>
+          </div>
         </div>
 
         <div class="room-layout">
@@ -894,7 +903,7 @@
   </div>
 
   <!-- ========================================================================
-       POP-UP ESTILIZADO
+       POP-UP ESTILIZADO (RECOMPENSAS / NOVIDADES)
        ======================================================================== -->
   <div
     class="reward-modal-backdrop"

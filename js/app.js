@@ -1,10 +1,11 @@
 /**
  * VetorCloud — js/app.js
- * Ponto de entrada ES Module (schema v7): liga Onboarding, 5 abas (incluindo Quarto),
+ * Ponto de entrada ES Module (schema v7+): liga Onboarding, 5 abas (incluindo Quarto),
  * Avatar em 2 níveis, Loja em 2 níveis, acessórios combináveis, Meta da semana,
  * detecção automática de categorias, códigos promocionais (inclui dev-tudo),
  * poções de XP, mascotes, pelúcias, adesivos, pegadinha do Xbox One,
- * sistema de níveis (LV 1 ao 50), 14 títulos desbloqueáveis, fila de pop-ups e reset.
+ * sistema de níveis (LV 1 ao 50), títulos desbloqueáveis, fila de pop-ups,
+ * exportação PNG de alta qualidade, pop-up de novidades e reset.
  */
 
 import { loadState, resetState, saveState } from './storage.js';
@@ -33,6 +34,20 @@ import {
 } from './logic/economy.js';
 import { getLocalDateKey, syncStreakState } from './logic/streak.js';
 import { renderApp, renderOnboarding, renderRewardModal } from './ui/render.js';
+
+const APP_VERSION = '0.2.0-beta';
+const SEEN_VERSION_STORAGE_KEY = 'vetorcloud_seen_version_v1';
+
+const CHANGELOG_MODAL = Object.freeze({
+  eyebrow: `NOVIDADES · ${APP_VERSION}`,
+  title: 'O que há de novo no VetorCloud',
+  subtitle:
+    '• Máscaras do Hollow Knight e da Hornet na Loja\n' +
+    '• Título BARATÃO ao ter as duas máscaras\n' +
+    '• Botões de tirar foto em PNG no Avatar e no Quarto',
+  previews: [{ kind: 'level', label: APP_VERSION }],
+  badges: [{ text: 'ATUALIZAÇÃO', className: 'badge--done' }],
+});
 
 const AVATAR_BASE_LAYERS = new Set([
   'skin',
@@ -71,6 +86,94 @@ function formatMultiplier(multiplier) {
 function getAvatarTabForItem(item) {
   if (!item) return 'wardrobe';
   return AVATAR_BASE_LAYERS.has(item.layer) ? 'base' : 'wardrobe';
+}
+
+/* ==========================================================================
+   POP-UP DE NOVIDADES POR VERSÃO
+   ========================================================================== */
+
+function openChangelogModal() {
+  try {
+    window.localStorage.setItem(SEEN_VERSION_STORAGE_KEY, APP_VERSION);
+  } catch {
+    // Ignora bloqueio de storage
+  }
+  openRewardModal(CHANGELOG_MODAL);
+}
+
+function checkChangelogOnLaunch() {
+  if (isOnboardingActive()) return;
+  try {
+    const seen = window.localStorage.getItem(SEEN_VERSION_STORAGE_KEY);
+    if (seen !== APP_VERSION) {
+      openChangelogModal();
+    }
+  } catch {
+    // Ignora bloqueio de storage
+  }
+}
+
+/* ==========================================================================
+   EXPORTAÇÃO DE FOTO (PNG NÍTIDO A PARTIR DO SVG)
+   ========================================================================== */
+
+function exportSvgMountAsPng(mountId, filename, scale = 16) {
+  const mount = document.getElementById(mountId);
+  const svg = mount?.querySelector('svg');
+  if (!(svg instanceof SVGSVGElement)) {
+    showNotice('Não foi possível capturar a imagem agora.', 3000);
+    return;
+  }
+
+  const viewBox = (svg.getAttribute('viewBox') || '0 0 32 32')
+    .split(/\s+/)
+    .map(Number);
+  const vbWidth = viewBox[2] || 32;
+  const vbHeight = viewBox[3] || 32;
+
+  const clonedSvg = svg.cloneNode(true);
+  clonedSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clonedSvg.setAttribute('width', String(vbWidth * scale));
+  clonedSvg.setAttribute('height', String(vbHeight * scale));
+
+  const serialized = new XMLSerializer().serializeToString(clonedSvg);
+  const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = vbWidth * scale;
+    canvas.height = vbHeight * scale;
+
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((pngBlob) => {
+        URL.revokeObjectURL(url);
+        if (!pngBlob) return;
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const link = document.createElement('a');
+        link.href = pngUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
+        showNotice(`Foto salva como ${filename}!`, 3200);
+        updateUI();
+      }, 'image/png');
+    } else {
+      URL.revokeObjectURL(url);
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    showNotice('Falha ao gerar o PNG.', 3000);
+    updateUI();
+  };
+  img.src = url;
 }
 
 function createOnboardingDraft() {
@@ -514,6 +617,7 @@ function bindOnboardingEvents() {
 
     showNotice(`Bem-vindo(a), ${cleanName}! Concluir 1 meta hoje acende sua ofensiva.`, 4500);
     reconcileStreak(true);
+    checkChangelogOnLaunch();
   });
 }
 
@@ -636,7 +740,7 @@ function bindPromoCodeEvents() {
       };
       codeFeedback = {
         type: 'error',
-        message: errorMessages[result.reason] || 'Não foi possível resgatatar esse código.',
+        message: errorMessages[result.reason] || 'Não foi possível resgatar esse código.',
       };
       updateUI();
       input.focus();
@@ -656,9 +760,9 @@ function bindPromoCodeEvents() {
       previews.push({ kind: 'level', label: `LV ${String(result.nextLevel).padStart(2, '0')}` });
       previews.push({ kind: 'coins', label: `+${rewards.coins.toLocaleString('pt-BR')} moedas` });
       badges.push({ text: 'TODOS OS ITENS', className: 'badge--done' });
-      badges.push({ text: '14 TÍTULOS', className: 'badge--done' });
+      badges.push({ text: 'TÍTULOS LIBERADOS', className: 'badge--done' });
       badges.push({ text: `LV ${String(result.nextLevel).padStart(2, '0')}`, className: 'badge--reward' });
-      summaryParts.push('Guarda-roupa + Quarto + 14 títulos + LV 50');
+      summaryParts.push('Guarda-roupa + Quarto + Títulos + LV 50');
     } else {
       for (const item of rewards.items) {
         previews.push({ kind: 'item', item, label: item.name });
@@ -736,7 +840,7 @@ function bindPromoCodeEvents() {
 }
 
 /* ==========================================================================
-   EVENTOS PRINCIPAIS DAS 5 ABAS
+   EVENTOS PRINCIPAIS DAS 5 ABAS + FOTOS + NOVIDADES
    ========================================================================== */
 
 function bindEvents() {
@@ -744,6 +848,19 @@ function bindEvents() {
   bindOnboardingEvents();
   bindResetEvents();
   bindPromoCodeEvents();
+
+  // Botões de tirar foto em PNG
+  document.getElementById('shot-avatar-btn')?.addEventListener('click', () => {
+    exportSvgMountAsPng('avatar-preview-mount', 'meu-avatar.png', 16);
+  });
+  document.getElementById('shot-room-btn')?.addEventListener('click', () => {
+    exportSvgMountAsPng('room-preview-mount', 'meu-quarto.png', 8);
+  });
+
+  // Botão manual para reabrir o pop-up de novidades
+  document.getElementById('open-changelog-btn')?.addEventListener('click', () => {
+    openChangelogModal();
+  });
 
   // Criar meta manualmente (com categoria automática + Meta da semana)
   const taskForm = document.getElementById('task-form');
@@ -1361,6 +1478,7 @@ if (isOnboardingActive()) {
 } else {
   reconcileStreak(true);
   processProgression();
+  checkChangelogOnLaunch();
 }
 
 bindEvents();

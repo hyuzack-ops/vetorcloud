@@ -804,6 +804,24 @@ export const SHOP_ITEMS = Object.freeze([
     showInShop: false,
     unlockLevel: 50,
   }),
+  buildItem({
+    id: 'acc-hollow-knight',
+    layer: 'accessory',
+    name: 'Máscara Hollow Knight',
+    price: 55,
+    xpReward: 18,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'acc-hornet',
+    layer: 'accessory',
+    name: 'Máscara da Hornet',
+    price: 55,
+    xpReward: 18,
+    starter: false,
+    showInShop: true,
+  }),
 
   // Mascotes
   buildItem({
