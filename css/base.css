@@ -1,0 +1,405 @@
+/* ==========================================================================
+   VetorCloud — base.css
+   Reset, modo onboarding, barra superior, navegação (4 abas) e utilitários.
+   ========================================================================== */
+
+/* Reset enxuto e previsível */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-paper);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+fieldset {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+}
+
+/* Garante que elementos com hidden nunca sejam exibidos por display: grid/flex */
+[hidden] {
+  display: none !important;
+}
+
+/* Nitidez total em pixel art (SVG, canvas ou PNG 32x32) */
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Utilitário exclusivo para micro-rótulos e números curtos em Silkscreen */
+.px-micro {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: 0.72rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Elemento oculto visualmente, mas acessível para leitores de tela e teclado */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Container central */
+.app-shell {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}
+
+/* --------------------------------------------------------------------------
+   Modo Onboarding (ativo apenas quando body possui .is-onboarding)
+   Esconde barra superior, abas, conteúdo das abas e rodapé.
+   -------------------------------------------------------------------------- */
+.onboarding-view {
+  display: none;
+}
+
+body.is-onboarding .app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+body.is-onboarding .onboarding-view {
+  display: block;
+  margin: auto 0;
+}
+
+body.is-onboarding .topbar,
+body.is-onboarding .tab-nav,
+body.is-onboarding .main-content,
+body.is-onboarding .app-footer {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Barra superior discreta (marca + ofensiva + moedas + nível/XP)
+   -------------------------------------------------------------------------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-card);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  color: var(--text-main);
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background-color: var(--red-soft);
+  border: 1px solid #EBCBC5;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.topbar-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background-color: var(--bg-paper);
+}
+
+.stat-chip--streak {
+  background-color: var(--red-soft);
+  border-color: #EBCBC5;
+  color: var(--red-primary);
+}
+
+.stat-chip--coins {
+  background-color: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: #9A6617;
+}
+
+.stat-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Nível e barra fina de XP */
+.xp-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--amber-border);
+  background-color: var(--bg-surface);
+}
+
+.xp-level {
+  color: #9A6617;
+}
+
+.xp-track {
+  width: 68px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  overflow: hidden;
+}
+
+.xp-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--amber-coin);
+}
+
+.xp-text {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Navegação entre as 4 visões (CSS puro via radio buttons + acessível)
+   -------------------------------------------------------------------------- */
+.tab-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 var(--space-4);
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-main);
+  border-color: var(--border-strong);
+}
+
+/* Por padrão todas as visões ficam ocultas; só a selecionada aparece */
+.view-panel {
+  display: none;
+}
+
+#nav-today:checked ~ .main-content #view-today,
+#nav-suggestions:checked ~ .main-content #view-suggestions,
+#nav-avatar:checked ~ .main-content #view-avatar,
+#nav-shop:checked ~ .main-content #view-shop {
+  display: block;
+}
+
+/* Estilo da aba ativa */
+#nav-today:checked ~ .tab-nav label[for="nav-today"],
+#nav-suggestions:checked ~ .tab-nav label[for="nav-suggestions"],
+#nav-avatar:checked ~ .tab-nav label[for="nav-avatar"],
+#nav-shop:checked ~ .tab-nav label[for="nav-shop"] {
+  background-color: var(--red-soft);
+  border-color: var(--red-primary);
+  color: var(--red-primary);
+  box-shadow: 0 2px 0 #C24136;
+}
+
+/* Indicador de foco visível para navegação via teclado */
+#nav-today:focus-visible ~ .tab-nav label[for="nav-today"],
+#nav-suggestions:focus-visible ~ .tab-nav label[for="nav-suggestions"],
+#nav-avatar:focus-visible ~ .tab-nav label[for="nav-avatar"],
+#nav-shop:focus-visible ~ .tab-nav label[for="nav-shop"] {
+  outline: 2px solid var(--red-primary);
+  outline-offset: 2px;
+}
+
+/* Cabeçalhos internos das visões */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.section-title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.section-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Rodapé discreto */
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Responsividade (celulares e telas estreitas)
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .app-shell {
+    padding: var(--space-3) var(--space-3) var(--space-6);
+  }
+
+  body.is-onboarding .app-shell {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topbar-stats {
+    justify-content: flex-start;
+  }
+
+  .xp-meter {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .xp-track {
+    flex: 1;
+    min-width: 56px;
+  }
+
+  .tab-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+
+  .tab-btn {
+    padding: var(--space-2) 4px;
+    font-size: 0.78rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .tab-btn {
+    font-size: 0.72rem;
+    padding: var(--space-2) 2px;
+  }
+}

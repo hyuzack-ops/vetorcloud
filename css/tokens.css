@@ -1,0 +1,71 @@
+/* ==========================================================================
+   VetorCloud — tokens.css
+   Única fonte da verdade para cores, fontes, espaçamentos e sombras.
+   Regra visual: branco quente + vermelho lacre suave, ZERO neon/blur.
+   ========================================================================== */
+
+:root {
+  /* Paleta base (papelaria quente) */
+  --bg-paper: #FAF7F2;        /* Fundo geral da página */
+  --bg-surface: #FFFDFA;      /* Fundo de cards, barra superior e painéis */
+  --bg-subtle: #F3EDE4;       /* Apoio suave para molduras, trilhos e hover neutro */
+  --border: #E8E0D5;          /* Bordas finas de 1px */
+  --border-strong: #D6CBBF;   /* Borda um pouco mais firme em foco/hover neutro */
+
+  /* Vermelho aconchegante (ações principais e ofensiva) */
+  --red-primary: #C24136;
+  --red-hover: #A6342B;
+  --red-soft: #F8E9E6;
+  --red-shadow: #9E3128;      /* Sombra sólida seca embaixo do botão vermelho */
+
+  /* Âmbar — uso exclusivo para moedas e XP */
+  --amber-coin: #C4882A;
+  --amber-soft: #FBF2E1;
+  --amber-border: #E8D3AA;
+
+  /* Verde-sálvia — uso exclusivo para meta concluída e escudo ativo */
+  --sage-done: #4E7358;
+  --sage-soft: #ECF2ED;
+  --sage-border: #C8DACB;
+
+  /* Textos (marrom-carvão quente, nunca preto puro) */
+  --text-main: #26201D;
+  --text-muted: #6E645D;
+
+  /* Tipografia */
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-pixel: "Silkscreen", monospace;
+
+  /* Escala tipográfica */
+  --text-xs: 0.75rem;         /* 12px */
+  --text-sm: 0.875rem;        /* 14px */
+  --text-base: 0.9375rem;     /* 15px */
+  --text-lg: 1.125rem;        /* 18px */
+  --text-xl: 1.375rem;        /* 22px */
+
+  /* Espaçamentos */
+  --space-1: 0.25rem;         /* 4px */
+  --space-2: 0.5rem;          /* 8px */
+  --space-3: 0.75rem;         /* 12px */
+  --space-4: 1rem;            /* 16px */
+  --space-5: 1.25rem;         /* 20px */
+  --space-6: 1.5rem;          /* 24px */
+  --space-8: 2rem;            /* 32px */
+
+  /* Arredondamentos moderados (estilo papel/cartão) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Profundidade seca (0px de desfoque — nunca sombra borrada ou neon) */
+  --shadow-card: 0 2px 0 #E8E0D5;
+  --shadow-card-active: 0 1px 0 #E8E0D5;
+  --shadow-red: 0 2px 0 #9E3128;
+  --shadow-red-active: 0 1px 0 #9E3128;
+  --shadow-sage: 0 2px 0 #C8DACB;
+  --shadow-amber: 0 2px 0 #E8D3AA;
+
+  /* Largura máxima confortável do aplicativo */
+  --container-max: 980px;
+}

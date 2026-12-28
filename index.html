@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VetorCloud — Metas leves</title>
+
+  <!-- Fontes oficiais: Plus Jakarta Sans (interface) + Silkscreen (micro-rótulos/números) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos em ordem: tokens -> base -> componentes -->
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<!-- O app.js adiciona class="is-onboarding" no <body> no primeiro acesso. -->
+<body>
+  <div class="app-shell">
+    <!-- Controles das 5 abas em CSS puro -->
+    <input class="sr-only" type="radio" name="vc-view" id="nav-today" checked>
+    <input class="sr-only" type="radio" name="vc-view" id="nav-suggestions">
+    <input class="sr-only" type="radio" name="vc-view" id="nav-avatar">
+    <input class="sr-only" type="radio" name="vc-view" id="nav-room">
+    <input class="sr-only" type="radio" name="vc-view" id="nav-shop">
+
+    <!-- ======================================================================
+         TELA INICIAL: BOAS-VINDAS (ativa apenas quando body.is-onboarding)
+         ====================================================================== -->
+    <section id="view-onboarding" class="onboarding-view" aria-labelledby="heading-onboarding">
+      <div class="card onboarding-card">
+        <header class="onboarding-header">
+          <div class="onboarding-brand">
+            <svg class="brand-mark pixel-art" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="3" width="3" height="1" fill="#C24136"/>
+              <rect x="3" y="4" width="5" height="1" fill="#C24136"/>
+              <rect x="2" y="5" width="8" height="3" fill="#C24136"/>
+              <rect x="3" y="8" width="6" height="1" fill="#A6342B"/>
+              <rect x="4" y="5" width="2" height="1" fill="#FAF7F2"/>
+              <rect x="7" y="6" width="1" height="1" fill="#F8E9E6"/>
+            </svg>
+            <span class="brand-name">VetorCloud</span>
+          </div>
+          <h1 class="onboarding-title" id="heading-onboarding">Monte seu cantinho</h1>
+          <p class="onboarding-subtitle">Escolha seu nome e crie seu personagem inicial para começar leve.</p>
+        </header>
+
+        <div class="onboarding-layout">
+          <!-- Coluna esquerda: prévia em tempo real -->
+          <div class="onboarding-preview">
+            <div class="avatar-frame avatar-frame--onboarding" id="onboarding-avatar-mount"></div>
+            <p class="onboarding-greeting" id="onboarding-greeting">Seu visual inicial aparece aqui.</p>
+            <p class="onboarding-note">Você começa com roupa básica neutra, calça ardósia, quarto creme e sem acessórios.</p>
+          </div>
+
+          <!-- Coluna direita: formulário de personalização inicial -->
+          <form class="onboarding-form" id="onboarding-form" novalidate autocomplete="off">
+            <!-- Nome -->
+            <div class="form-field">
+              <label class="form-label" for="onboarding-name">Seu nome</label>
+              <input
+                class="input"
+                type="text"
+                id="onboarding-name"
+                name="displayName"
+                placeholder="Ex.: Gleidson ou Maria"
+                maxlength="40"
+              >
+            </div>
+
+            <!-- Perfil: Menino / Menina -->
+            <fieldset class="choice-fieldset">
+              <legend class="form-label">Perfil</legend>
+              <div class="choice-grid choice-grid--2" id="onboarding-gender-group">
+                <label class="choice-option" for="onboarding-gender-boy">
+                  <input class="sr-only" type="radio" name="onboarding-gender" id="onboarding-gender-boy" value="boy" data-gender="boy" checked>
+                  <span class="choice-tile choice-tile--row">
+                    <span>Menino</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-gender-girl">
+                  <input class="sr-only" type="radio" name="onboarding-gender" id="onboarding-gender-girl" value="girl" data-gender="girl">
+                  <span class="choice-tile choice-tile--row">
+                    <span>Menina</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Tom de pele (3 opções grátis) -->
+            <fieldset class="choice-fieldset">
+              <legend class="form-label">Tom de pele</legend>
+              <div class="choice-grid choice-grid--3" id="onboarding-skin-group">
+                <label class="choice-option" for="onboarding-skin-light">
+                  <input class="sr-only" type="radio" name="onboarding-skin" id="onboarding-skin-light" value="skin-light" data-layer="skin" data-item-id="skin-light">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #F4D5BE;"></span>
+                    <span class="choice-label">Branco</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-skin-warm">
+                  <input class="sr-only" type="radio" name="onboarding-skin" id="onboarding-skin-warm" value="skin-warm" data-layer="skin" data-item-id="skin-warm" checked>
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #D9A782;"></span>
+                    <span class="choice-label">Pardo</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-skin-dark">
+                  <input class="sr-only" type="radio" name="onboarding-skin" id="onboarding-skin-dark" value="skin-dark" data-layer="skin" data-item-id="skin-dark">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #8D5A3D;"></span>
+                    <span class="choice-label">Preto</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Cor dos olhos (3 opções grátis) -->
+            <fieldset class="choice-fieldset">
+              <legend class="form-label">Cor dos olhos</legend>
+              <div class="choice-grid choice-grid--3" id="onboarding-eye-color-group">
+                <label class="choice-option" for="onboarding-eye-black">
+                  <input class="sr-only" type="radio" name="onboarding-eye-color" id="onboarding-eye-black" value="eye-black" data-layer="eyeColor" data-item-id="eye-black" checked>
+                  <span class="choice-tile">
+                    <span class="swatch-dot" data-eye-swatch="eye-black" style="background-color: #26201D;"></span>
+                    <span class="choice-label">Preto</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-eye-blue">
+                  <input class="sr-only" type="radio" name="onboarding-eye-color" id="onboarding-eye-blue" value="eye-blue" data-layer="eyeColor" data-item-id="eye-blue">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" data-eye-swatch="eye-blue" style="background-color: #3B74B8;"></span>
+                    <span class="choice-label">Azul</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-eye-green">
+                  <input class="sr-only" type="radio" name="onboarding-eye-color" id="onboarding-eye-green" value="eye-green" data-layer="eyeColor" data-item-id="eye-green">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" data-eye-swatch="eye-green" style="background-color: #4C8C5A;"></span>
+                    <span class="choice-label">Verde</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Tipo de cabelo inicial -->
+            <fieldset class="choice-fieldset" id="onboarding-hair-style-group">
+              <legend class="form-label">Tipo de cabelo</legend>
+
+              <div class="choice-grid choice-grid--2 hair-group-tabs" id="onboarding-hair-tab-group" role="group" aria-label="Filtrar cortes iniciais">
+                <label class="choice-option" for="onboarding-hair-tab-boy">
+                  <input class="sr-only" type="radio" name="onboarding-hair-tab" id="onboarding-hair-tab-boy" value="boy" data-hair-tab="boy" checked>
+                  <span class="choice-tile choice-tile--row choice-tile--compact">Menino</span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-tab-girl">
+                  <input class="sr-only" type="radio" name="onboarding-hair-tab" id="onboarding-hair-tab-girl" value="girl" data-hair-tab="girl">
+                  <span class="choice-tile choice-tile--row choice-tile--compact">Menina</span>
+                </label>
+              </div>
+
+              <div class="choice-grid choice-grid--3" data-gender-group="boy">
+                <label class="choice-option" for="onboarding-hair-short">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-short" value="hair-short" data-layer="hairStyle" data-item-id="hair-short" data-gender="boy" checked>
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-short"></span>
+                    <span class="choice-label">Curto clássico</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-parted">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-parted" value="hair-parted" data-layer="hairStyle" data-item-id="hair-parted" data-gender="boy">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-parted"></span>
+                    <span class="choice-label">Topete lateral</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-curly">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-curly" value="hair-curly" data-layer="hairStyle" data-item-id="hair-curly" data-gender="boy">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-curly"></span>
+                    <span class="choice-label">Cacheado</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="choice-grid choice-grid--3" data-gender-group="girl" hidden>
+                <label class="choice-option" for="onboarding-hair-bob">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-bob" value="hair-bob" data-layer="hairStyle" data-item-id="hair-bob" data-gender="girl">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-bob"></span>
+                    <span class="choice-label">Chanel curto</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-long">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-long" value="hair-long" data-layer="hairStyle" data-item-id="hair-long" data-gender="girl">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-long"></span>
+                    <span class="choice-label">Longo solto</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-ponytail">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-ponytail" value="hair-ponytail" data-layer="hairStyle" data-item-id="hair-ponytail" data-gender="girl">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-ponytail"></span>
+                    <span class="choice-label">Rabo de cavalo</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Cor do cabelo -->
+            <fieldset class="choice-fieldset">
+              <legend class="form-label">Cor do cabelo</legend>
+              <div class="choice-grid choice-grid--3" id="onboarding-hair-color-group">
+                <label class="choice-option" for="onboarding-color-brown">
+                  <input class="sr-only" type="radio" name="onboarding-hair-color" id="onboarding-color-brown" value="hair-brown" data-layer="hairColor" data-item-id="hair-brown" checked>
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #4A3429;"></span>
+                    <span class="choice-label">Castanho</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-color-auburn">
+                  <input class="sr-only" type="radio" name="onboarding-hair-color" id="onboarding-color-auburn" value="hair-auburn" data-layer="hairColor" data-item-id="hair-auburn">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #8A452C;"></span>
+                    <span class="choice-label">Ruivo</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-color-blonde">
+                  <input class="sr-only" type="radio" name="onboarding-hair-color" id="onboarding-color-blonde" value="hair-blonde" data-layer="hairColor" data-item-id="hair-blonde">
+                  <span class="choice-tile">
+                    <span class="swatch-dot" style="background-color: #C99E52;"></span>
+                    <span class="choice-label">Loiro</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Franja -->
+            <fieldset class="choice-fieldset">
+              <legend class="form-label">Franja</legend>
+              <div class="choice-grid choice-grid--3" id="onboarding-bangs-group">
+                <label class="choice-option" for="onboarding-bangs-none">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-none" value="bangs-none" data-layer="bangs" data-item-id="bangs-none" checked>
+                  <span class="choice-tile">
+                    <span class="choice-preview choice-preview--none" data-preview-layer="bangs" data-preview-id="bangs-none"></span>
+                    <span class="choice-label">Sem franja</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-straight">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-straight" value="bangs-straight" data-layer="bangs" data-item-id="bangs-straight">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-straight"></span>
+                    <span class="choice-label">Reta</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-curtain">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-curtain" value="bangs-curtain" data-layer="bangs" data-item-id="bangs-curtain">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-curtain"></span>
+                    <span class="choice-label">Cortininha</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-micro">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-micro" value="bangs-micro" data-layer="bangs" data-item-id="bangs-micro">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-micro"></span>
+                    <span class="choice-label">Micro-franja</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-side">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-side" value="bangs-side" data-layer="bangs" data-item-id="bangs-side">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-side"></span>
+                    <span class="choice-label">Lateral</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-messy">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-messy" value="bangs-messy" data-layer="bangs" data-item-id="bangs-messy">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-messy"></span>
+                    <span class="choice-label">Desfiada</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-bangs-swept">
+                  <input class="sr-only" type="radio" name="onboarding-bangs" id="onboarding-bangs-swept" value="bangs-swept" data-layer="bangs" data-item-id="bangs-swept">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="bangs" data-preview-id="bangs-swept"></span>
+                    <span class="choice-label">Caída de lado</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <p class="form-error" id="onboarding-error" role="alert" hidden></p>
+
+            <button class="btn btn--primary btn--block" type="submit" id="onboarding-submit-btn">Começar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         BARRA SUPERIOR DISCRETA
+         ====================================================================== -->
+    <header class="topbar" id="topo">
+      <a class="brand" href="#topo" aria-label="VetorCloud — início">
+        <svg class="brand-mark pixel-art" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="4" y="3" width="3" height="1" fill="#C24136"/>
+          <rect x="3" y="4" width="5" height="1" fill="#C24136"/>
+          <rect x="2" y="5" width="8" height="3" fill="#C24136"/>
+          <rect x="3" y="8" width="6" height="1" fill="#A6342B"/>
+          <rect x="4" y="5" width="2" height="1" fill="#FAF7F2"/>
+          <rect x="7" y="6" width="1" height="1" fill="#F8E9E6"/>
+        </svg>
+        <span class="brand-name">VetorCloud</span>
+      </a>
+
+      <div class="topbar-stats" aria-label="Resumo de progresso">
+        <div class="stat-chip stat-chip--streak" title="Dias seguidos com pelo menos 1 meta feita">
+          <svg class="stat-icon pixel-art" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="5" y="1" width="1" height="2" fill="#C24136"/>
+            <rect x="4" y="3" width="3" height="2" fill="#C24136"/>
+            <rect x="3" y="5" width="6" height="4" fill="#C24136"/>
+            <rect x="4" y="9" width="4" height="1" fill="#A6342B"/>
+            <rect x="5" y="6" width="2" height="3" fill="#FBF2E1"/>
+            <rect x="5" y="5" width="1" height="1" fill="#E8B963"/>
+          </svg>
+          <span class="px-micro" id="streak-count">00</span>
+          <span class="px-micro" id="streak-unit">DIAS</span>
+        </div>
+
+        <div class="stat-chip stat-chip--coins" title="Moedinhas disponíveis para a loja">
+          <svg class="stat-icon pixel-art" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="2" width="4" height="1" fill="#9A6617"/>
+            <rect x="3" y="3" width="6" height="6" fill="#C4882A"/>
+            <rect x="2" y="4" width="8" height="4" fill="#C4882A"/>
+            <rect x="4" y="9" width="4" height="1" fill="#9A6617"/>
+            <rect x="4" y="4" width="2" height="1" fill="#FBF2E1"/>
+            <rect x="5" y="5" width="2" height="2" fill="#FBF2E1"/>
+          </svg>
+          <span class="px-micro" id="coin-balance">0</span>
+        </div>
+
+        <div class="xp-meter" title="Experiência acumulada no nível atual">
+          <span class="px-micro xp-level" id="user-level">LV 01</span>
+          <div class="xp-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de XP">
+            <span class="xp-fill" id="xp-bar-fill" style="width: 0%;"></span>
+          </div>
+          <span class="xp-text" id="xp-text">0/100 XP</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         NAVEGAÇÃO ENTRE AS 5 VISÕES
+         ====================================================================== -->
+    <nav class="tab-nav" aria-label="Navegação principal">
+      <label class="tab-btn" for="nav-today" data-tab-target="today">Hoje</label>
+      <label class="tab-btn" for="nav-suggestions" data-tab-target="suggestions">Sugestões</label>
+      <label class="tab-btn" for="nav-avatar" data-tab-target="avatar">Avatar</label>
+      <label class="tab-btn" for="nav-room" data-tab-target="room">Quarto</label>
+      <label class="tab-btn" for="nav-shop" data-tab-target="shop">Loja</label>
+    </nav>
+
+    <!-- ======================================================================
+         CONTEÚDO PRINCIPAL (5 abas)
+         ====================================================================== -->
+    <main class="main-content">
+
+      <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           ABA 1: HOJE
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <section id="view-today" class="view-panel" aria-labelledby="heading-today">
+        <div class="today-layout">
+          <div class="today-main">
+            <div class="section-head">
+              <div>
+                <h1 class="section-title" id="heading-today">Metas de hoje</h1>
+                <p class="section-subtitle" id="today-date">Carregando data local...</p>
+              </div>
+              <div class="daily-counter">
+                <span class="px-micro" id="daily-progress">0/0</span>
+                <span>concluídas</span>
+              </div>
+            </div>
+
+            <form class="task-form" id="task-form" autocomplete="off">
+              <label class="sr-only" for="task-input">Nova meta</label>
+              <input
+                class="input"
+                type="text"
+                id="task-input"
+                name="title"
+                placeholder="Ex.: ler 10 páginas de Água Viva ou andar de bicicleta..."
+                maxlength="90"
+              >
+
+              <label class="sr-only" for="task-weight">Nível de energia</label>
+              <select class="select" id="task-weight" name="weight">
+                <option value="small">5 min</option>
+                <option value="medium" selected>20 min</option>
+                <option value="large">Meta do dia</option>
+                <option value="weekly">Meta da semana (+100 XP)</option>
+              </select>
+
+              <button class="btn btn--primary" type="submit" id="add-task-btn">+ Adicionar</button>
+            </form>
+
+            <ul class="task-list" id="task-list"></ul>
+
+            <p class="empty-state" id="task-empty" hidden>
+              Nenhuma meta por aqui ainda. Adicione uma acima ou escolha uma ideia na aba Sugestões.
+            </p>
+          </div>
+
+          <aside class="card avatar-panel" id="today-avatar-panel" aria-label="Painel do avatar e quarto">
+            <div class="avatar-panel-head">
+              <div class="avatar-panel-identity">
+                <span class="avatar-panel-name" id="profile-name">Seu avatar</span>
+                <span class="profile-title-tag" id="profile-title-today" hidden></span>
+              </div>
+              <span class="px-micro badge--reward badge" id="panel-level">LV 01</span>
+            </div>
+
+            <div class="room-frame room-frame--compact" id="avatar-today-mount"></div>
+
+            <div class="avatar-status-list">
+              <div class="status-row">
+                <span class="status-row-label">Ofensiva hoje</span>
+                <span class="status-row-value" id="today-streak-status">Comece com 1 meta</span>
+              </div>
+              <div class="status-row">
+                <span class="status-row-label">Escudo de reserva</span>
+                <span class="px-micro status-row-value" id="shield-status">1/2</span>
+              </div>
+              <div class="status-row" id="xp-boost-row" hidden>
+                <span class="status-row-label">Poção de XP</span>
+                <span class="px-micro status-row-value status-row-value--done" id="xp-boost-status"></span>
+              </div>
+            </div>
+
+            <div class="panel-actions panel-actions--3">
+              <label class="btn btn--soft btn--sm" for="nav-avatar">Avatar</label>
+              <label class="btn btn--sm" for="nav-room">Quarto</label>
+              <label class="btn btn--sm" for="nav-shop">Loja</label>
+            </div>
+
+            <div class="duo-slot" id="duo-status-slot" aria-label="Espaço futuro para status de dupla">
+              <span class="duo-slot-avatar" aria-hidden="true">
+                <svg class="pixel-art" viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges">
+                  <rect x="2" y="3" width="3" height="3" fill="#9A8F86"/>
+                  <rect x="1" y="7" width="5" height="3" fill="#B5ABA2"/>
+                  <rect x="7" y="4" width="3" height="2" fill="#C7BDB4"/>
+                  <rect x="6" y="7" width="5" height="3" fill="#D6CBBF"/>
+                </svg>
+              </span>
+              <div class="duo-slot-text">
+                <p class="duo-slot-title">Dupla · Em breve</p>
+                <p class="duo-slot-desc">A ofensiva da sua dupla aparecerá aqui na fase online.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           ABA 2: SUGESTÕES
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <section id="view-suggestions" class="view-panel" aria-labelledby="heading-suggestions">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="heading-suggestions">Sugestões leves</h1>
+            <p class="section-subtitle">Escolha uma missão de acordo com a sua energia de agora.</p>
+          </div>
+        </div>
+
+        <div>
+          <input class="sr-only" type="radio" name="vc-energy" id="filter-all" checked>
+          <input class="sr-only" type="radio" name="vc-energy" id="filter-small">
+          <input class="sr-only" type="radio" name="vc-energy" id="filter-medium">
+          <input class="sr-only" type="radio" name="vc-energy" id="filter-large">
+          <input class="sr-only" type="radio" name="vc-energy" id="filter-weekly">
+
+          <div class="filter-pills" role="group" aria-label="Filtrar sugestões por energia">
+            <label class="filter-pill" for="filter-all" data-energy-filter="all">Todas</label>
+            <label class="filter-pill" for="filter-small" data-energy-filter="small">5 min</label>
+            <label class="filter-pill" for="filter-medium" data-energy-filter="medium">20 min</label>
+            <label class="filter-pill" for="filter-large" data-energy-filter="large">Meta do dia</label>
+            <label class="filter-pill" for="filter-weekly" data-energy-filter="weekly">Meta da semana</label>
+          </div>
+
+          <div class="suggestions-grid" id="suggestions-grid"></div>
+        </div>
+      </section>
+
+      <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           ABA 3: AVATAR (organizada em 2 níveis igual à Loja)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <section id="view-avatar" class="view-panel" aria-labelledby="heading-avatar">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="heading-avatar">Meu avatar</h1>
+            <p class="section-subtitle">Escolha uma categoria para combinar acessórios, mudar o visual base ou equipar títulos.</p>
+          </div>
+          <label class="btn btn--soft btn--sm" for="nav-shop">Ir para a Loja</label>
+        </div>
+
+        <div class="avatar-wardrobe-layout">
+          <aside class="card avatar-showcase" aria-label="Vitrine do avatar">
+            <div class="avatar-showcase-head">
+              <div class="avatar-panel-identity">
+                <span class="avatar-panel-name" id="avatar-profile-name">Seu avatar</span>
+                <span class="profile-title-tag" id="profile-title-avatar" hidden></span>
+              </div>
+            </div>
+
+            <div class="avatar-frame avatar-frame--preview" id="avatar-preview-mount"></div>
+
+            <div class="equipped-list" id="equipped-summary"></div>
+
+            <div class="duo-slot" id="avatar-duo-note">
+              <div class="duo-slot-text">
+                <p class="duo-slot-title">Vitrine da dupla · Fase 2</p>
+                <p class="duo-slot-desc">No futuro você verá aqui o visual equipado da sua amiga.</p>
+              </div>
+            </div>
+          </aside>
+
+          <div class="wardrobe-sections" id="wardrobe-sections">
+            <div class="subfilter-pills" id="avatar-main-tabs" role="group" aria-label="Seções do avatar">
+              <button class="subfilter-pill is-active" type="button" data-avatar-tab="wardrobe" aria-pressed="true">Guarda-roupa</button>
+              <button class="subfilter-pill" type="button" data-avatar-tab="base" aria-pressed="false">Visual base</button>
+              <button class="subfilter-pill" type="button" data-avatar-tab="titles" aria-pressed="false">Títulos</button>
+              <button class="subfilter-pill" type="button" data-avatar-tab="profile" aria-pressed="false">Perfil e Códigos</button>
+            </div>
+
+            <div class="shop-controls-row" id="avatar-subcontrols-row">
+              <div class="subfilter-pills" id="avatar-subfilters" role="group" aria-label="Subcategorias do avatar"></div>
+            </div>
+
+            <!-- SEÇÃO 1: Guarda-roupa -->
+            <section class="card wardrobe-block" id="wardrobe-items-block" data-avatar-section="wardrobe" aria-labelledby="wardrobe-items-title">
+              <h2 class="wardrobe-block-title" id="wardrobe-items-title">Guarda-roupa</h2>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="top">
+                <h3 class="wardrobe-layer-title">Roupa</h3>
+                <div class="wardrobe-grid" id="wardrobe-top" data-wardrobe-layer="top"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="bottom">
+                <h3 class="wardrobe-layer-title">Calça</h3>
+                <div class="wardrobe-grid" id="wardrobe-bottom" data-wardrobe-layer="bottom"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="accessory">
+                <h3 class="wardrobe-layer-title">Acessórios (pode combinar vários)</h3>
+                <div class="wardrobe-grid" id="wardrobe-accessory" data-wardrobe-layer="accessory"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="pet">
+                <h3 class="wardrobe-layer-title">Mascote</h3>
+                <div class="wardrobe-grid" id="wardrobe-pet" data-wardrobe-layer="pet"></div>
+              </div>
+            </section>
+
+            <!-- SEÇÃO 2: Visual base -->
+            <section class="card wardrobe-block" id="wardrobe-base-block" data-avatar-section="base" aria-labelledby="wardrobe-base-title" hidden>
+              <h2 class="wardrobe-block-title" id="wardrobe-base-title">Visual base</h2>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="skin">
+                <h3 class="wardrobe-layer-title">Tom de pele</h3>
+                <div class="wardrobe-grid" id="wardrobe-skin" data-wardrobe-layer="skin"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="eyeColor">
+                <h3 class="wardrobe-layer-title">Cor dos olhos</h3>
+                <div class="wardrobe-grid" id="wardrobe-eye-color" data-wardrobe-layer="eyeColor"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="hairStyle">
+                <h3 class="wardrobe-layer-title">Tipo de cabelo</h3>
+                <div class="choice-grid choice-grid--3 hair-group-tabs" id="wardrobe-hair-tab-group" role="group" aria-label="Filtrar cortes por categoria">
+                  <label class="choice-option" for="wardrobe-hair-tab-boy">
+                    <input class="sr-only" type="radio" name="wardrobe-hair-tab" id="wardrobe-hair-tab-boy" value="boy" data-hair-tab="boy" checked>
+                    <span class="choice-tile choice-tile--row choice-tile--compact">Menino</span>
+                  </label>
+                  <label class="choice-option" for="wardrobe-hair-tab-girl">
+                    <input class="sr-only" type="radio" name="wardrobe-hair-tab" id="wardrobe-hair-tab-girl" value="girl" data-hair-tab="girl">
+                    <span class="choice-tile choice-tile--row choice-tile--compact">Menina</span>
+                  </label>
+                  <label class="choice-option" for="wardrobe-hair-tab-unisex">
+                    <input class="sr-only" type="radio" name="wardrobe-hair-tab" id="wardrobe-hair-tab-unisex" value="unisex" data-hair-tab="unisex">
+                    <span class="choice-tile choice-tile--row choice-tile--compact">Unissex</span>
+                  </label>
+                </div>
+                <div class="wardrobe-grid" id="wardrobe-hair-style" data-wardrobe-layer="hairStyle"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="hairColor">
+                <h3 class="wardrobe-layer-title">Cor do cabelo</h3>
+                <div class="wardrobe-grid" id="wardrobe-hair-color" data-wardrobe-layer="hairColor"></div>
+              </div>
+
+              <div class="wardrobe-layer-group" data-avatar-sub="bangs">
+                <h3 class="wardrobe-layer-title">Franja</h3>
+                <div class="wardrobe-grid" id="wardrobe-bangs" data-wardrobe-layer="bangs"></div>
+              </div>
+            </section>
+
+            <!-- SEÇÃO 3: Títulos -->
+            <section class="card wardrobe-block" id="wardrobe-titles-block" data-avatar-section="titles" aria-labelledby="wardrobe-titles-title" hidden>
+              <div class="titles-block-head">
+                <h2 class="wardrobe-block-title" id="wardrobe-titles-title">Títulos</h2>
+                <span class="badge badge--reward"><span class="px-micro" id="wardrobe-titles-count">0/14</span></span>
+              </div>
+              <p class="code-desc">Escolha um título desbloqueado para exibir abaixo do seu nome na aba Hoje e no Avatar.</p>
+              <div class="titles-grid" id="wardrobe-titles-grid"></div>
+            </section>
+
+            <!-- SEÇÃO 4: Perfil, Códigos e Reset -->
+            <section class="card wardrobe-block" id="wardrobe-profile-block" data-avatar-section="profile" aria-labelledby="wardrobe-profile-title" hidden>
+              <h2 class="wardrobe-block-title" id="wardrobe-profile-title">Nome e perfil</h2>
+              <form class="wardrobe-profile-form" id="wardrobe-profile-form" novalidate autocomplete="off">
+                <div class="form-field">
+                  <label class="form-label" for="wardrobe-name-input">Seu nome</label>
+                  <div class="inline-field">
+                    <input
+                      class="input"
+                      type="text"
+                      id="wardrobe-name-input"
+                      name="displayName"
+                      placeholder="Ex.: Gleidson ou Maria"
+                      maxlength="40"
+                    >
+                    <button class="btn btn--sm" type="submit" id="wardrobe-save-name-btn">Salvar</button>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <span class="form-label">Perfil</span>
+                  <div class="choice-grid choice-grid--2" id="wardrobe-gender-group">
+                    <label class="choice-option" for="wardrobe-gender-boy">
+                      <input class="sr-only" type="radio" name="wardrobe-gender" id="wardrobe-gender-boy" value="boy" data-gender="boy" checked>
+                      <span class="choice-tile choice-tile--row choice-tile--compact">Menino</span>
+                    </label>
+                    <label class="choice-option" for="wardrobe-gender-girl">
+                      <input class="sr-only" type="radio" name="wardrobe-gender" id="wardrobe-gender-girl" value="girl" data-gender="girl">
+                      <span class="choice-tile choice-tile--row choice-tile--compact">Menina</span>
+                    </label>
+                  </div>
+                </div>
+              </form>
+              <p class="form-error" id="wardrobe-profile-error" role="alert" hidden></p>
+            </section>
+
+            <section class="card wardrobe-block wardrobe-block--codes" id="wardrobe-codes-block" data-avatar-section="profile" aria-labelledby="wardrobe-codes-title" hidden>
+              <h2 class="wardrobe-block-title" id="wardrobe-codes-title">Resgatar código</h2>
+              <p class="code-desc">Tem um código especial? Digite abaixo para liberar itens, moedas, XP ou escudos extras.</p>
+
+              <form class="code-form" id="redeem-code-form" novalidate autocomplete="off">
+                <label class="sr-only" for="redeem-code-input">Código promocional</label>
+                <div class="inline-field">
+                  <input
+                    class="input"
+                    type="text"
+                    id="redeem-code-input"
+                    name="code"
+                    placeholder="Digite seu código..."
+                    maxlength="40"
+                    autocapitalize="none"
+                    spellcheck="false"
+                  >
+                  <button class="btn btn--primary btn--sm" type="submit" id="redeem-code-btn">Resgatar</button>
+                </div>
+              </form>
+
+              <p class="code-feedback" id="redeem-code-feedback" role="status" aria-live="polite" hidden></p>
+              <p class="code-history" id="redeem-code-history" hidden></p>
+            </section>
+
+            <section class="card wardrobe-block wardrobe-block--reset" id="wardrobe-reset-block" data-avatar-section="profile" aria-labelledby="wardrobe-reset-title" hidden>
+              <h2 class="wardrobe-block-title" id="wardrobe-reset-title">Dados locais</h2>
+              <p class="reset-desc">Apaga metas, XP, moedas, ofensiva, escudos, títulos e itens comprados deste navegador, voltando para a tela inicial.</p>
+
+              <button class="btn btn--danger-outline btn--sm" type="button" id="reset-open-btn" aria-expanded="false" aria-controls="reset-confirm-box">
+                Resetar progresso
+              </button>
+
+              <div class="reset-confirm-box" id="reset-confirm-box" role="alertdialog" aria-labelledby="reset-confirm-title" aria-describedby="reset-confirm-desc" hidden>
+                <p class="reset-confirm-title" id="reset-confirm-title">Tem certeza que deseja zerar tudo?</p>
+                <p class="reset-confirm-text" id="reset-confirm-desc">Essa ação não pode ser desfeita.</p>
+                <div class="reset-actions">
+                  <button class="btn btn--sm" type="button" id="reset-cancel-btn">Cancelar</button>
+                  <button class="btn btn--danger btn--sm" type="button" id="reset-confirm-btn">Sim, apagar tudo</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           ABA 4: QUARTO
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <section id="view-room" class="view-panel" aria-labelledby="heading-room">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="heading-room">Meu quarto</h1>
+            <p class="section-subtitle">Monte seu cantinho com móveis, lençóis, quadros, pelúcias na cama e adesivos no guarda-roupa.</p>
+          </div>
+          <label class="btn btn--soft btn--sm" for="nav-shop">Comprar móveis</label>
+        </div>
+
+        <div class="room-layout">
+          <div class="card room-showcase">
+            <div class="room-frame room-frame--stage" id="room-preview-mount"></div>
+
+            <div class="room-showcase-meta">
+              <div class="equipped-list room-summary-grid" id="room-equipped-summary"></div>
+              <div class="duo-slot">
+                <div class="duo-slot-text">
+                  <p class="duo-slot-title">Estante de leitura · Em breve</p>
+                  <p class="duo-slot-desc">Sua estante no canto direito vai guardar os livros que você ler.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wardrobe-sections" id="room-sections">
+            <section class="card wardrobe-block" aria-labelledby="room-base-title">
+              <h2 class="wardrobe-block-title" id="room-base-title">Ambiente e móveis</h2>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Parede e piso</h3>
+                <div class="wardrobe-grid" id="room-wall" data-room-layer="roomWall"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Cama / Sofá / Puff</h3>
+                <div class="wardrobe-grid" id="room-rest" data-room-layer="roomRest"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Lençol da cama</h3>
+                <div class="wardrobe-grid" id="room-sheet" data-room-layer="roomSheet"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Decoração de parede</h3>
+                <div class="wardrobe-grid" id="room-wall-art" data-room-layer="roomWallArt"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Mesa de computador</h3>
+                <div class="wardrobe-grid" id="room-desk-setup" data-room-layer="roomDeskSetup"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Tapete</h3>
+                <div class="wardrobe-grid" id="room-rug" data-room-layer="roomRug"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Ao lado da cama</h3>
+                <div class="wardrobe-grid" id="room-floor-extra" data-room-layer="roomFloorExtra"></div>
+              </div>
+            </section>
+
+            <section class="card wardrobe-block" aria-labelledby="room-collections-title">
+              <h2 class="wardrobe-block-title" id="room-collections-title">Coleções (pode combinar vários)</h2>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Pelúcias na cama</h3>
+                <div class="wardrobe-grid" id="room-plushies" data-room-collection="roomPlushie"></div>
+              </div>
+
+              <div class="wardrobe-layer-group">
+                <h3 class="wardrobe-layer-title">Adesivos no guarda-roupa</h3>
+                <div class="wardrobe-grid" id="room-stickers" data-room-collection="roomSticker"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+           ABA 5: LOJA
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ -->
+      <section id="view-shop" class="view-panel" aria-labelledby="heading-shop">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title" id="heading-shop">Loja</h1>
+            <p class="section-subtitle">Toda compra rende XP extra! Escolha um departamento para explorar sem bagunça.</p>
+          </div>
+          <div class="shop-head-links">
+            <label class="btn btn--sm" for="nav-avatar">Avatar</label>
+            <label class="btn btn--sm" for="nav-room">Quarto</label>
+          </div>
+        </div>
+
+        <div class="shop-filters-wrap">
+          <input class="sr-only" type="radio" name="vc-shop-filter" id="shop-filter-avatar" value="avatar" checked>
+          <input class="sr-only" type="radio" name="vc-shop-filter" id="shop-filter-room" value="room">
+          <input class="sr-only" type="radio" name="vc-shop-filter" id="shop-filter-potions" value="potions">
+
+          <div class="filter-pills" id="shop-filter-pills" role="group" aria-label="Departamentos da loja">
+            <label class="filter-pill" for="shop-filter-avatar" data-shop-filter="avatar">Avatar</label>
+            <label class="filter-pill" for="shop-filter-room" data-shop-filter="room">Quarto</label>
+            <label class="filter-pill" for="shop-filter-potions" data-shop-filter="potions">Poções e Escudo</label>
+          </div>
+        </div>
+
+        <div class="shop-controls-row" id="shop-controls-row">
+          <div class="subfilter-pills" id="shop-subfilters" role="group" aria-label="Subcategorias da loja"></div>
+
+          <label class="shop-toggle" for="shop-hide-owned">
+            <input type="checkbox" id="shop-hide-owned">
+            <span>Ocultar já comprados</span>
+          </label>
+        </div>
+
+        <div class="shop-column">
+          <article class="shield-card" id="shield-shop-card" hidden>
+            <div class="shield-info">
+              <div class="shield-icon-box" aria-hidden="true">
+                <svg class="pixel-art" viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges">
+                  <rect x="2" y="1" width="8" height="1" fill="#4E7358"/>
+                  <rect x="2" y="2" width="8" height="5" fill="#4E7358"/>
+                  <rect x="3" y="7" width="6" height="2" fill="#4E7358"/>
+                  <rect x="4" y="9" width="4" height="1" fill="#4E7358"/>
+                  <rect x="5" y="10" width="2" height="1" fill="#4E7358"/>
+                  <rect x="4" y="3" width="4" height="4" fill="#ECF2ED"/>
+                  <rect x="5" y="4" width="2" height="2" fill="#4E7358"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="shield-title">
+                  Escudo de Ofensiva
+                  <span class="badge badge--done"><span class="px-micro" id="shield-count">1/2</span></span>
+                  <span class="badge badge--reward"><span class="px-micro">+20 XP</span></span>
+                </h2>
+                <p class="shield-desc">Protege sua sequência automaticamente caso um dia fique corrido demais.</p>
+              </div>
+            </div>
+
+            <div class="shield-actions">
+              <span class="price-tag px-micro">80 MOEDAS</span>
+              <button class="btn btn--primary btn--sm" type="button" id="buy-shield-btn">Comprar escudo</button>
+            </div>
+          </article>
+
+          <div id="shop-potions-section" hidden>
+            <h2 class="shop-block-title">Poções de XP</h2>
+            <div class="potions-grid" id="shop-potions-grid"></div>
+          </div>
+
+          <div id="shop-catalog-section">
+            <h2 class="shop-block-title" id="shop-catalog-title">Avatar</h2>
+            <div class="shop-grid" id="shop-items-grid"></div>
+            <p class="empty-state" id="shop-empty" hidden>
+              Você já garantiu todos os itens desta categoria!
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================================================================
+         RODAPÉ DISCRETO
+         ====================================================================== -->
+    <footer class="app-footer">
+      <span>VetorCloud · Beta</span>
+      <span id="footer-status" aria-live="polite">Salvo localmente neste navegador (schema v7).</span>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       POP-UP ESTILIZADO
+       ======================================================================== -->
+  <div
+    class="reward-modal-backdrop"
+    id="reward-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reward-modal-title"
+    aria-describedby="reward-modal-subtitle"
+    hidden
+  >
+    <div class="card reward-modal-card">
+      <div class="reward-modal-head">
+        <span class="px-micro reward-modal-eyebrow" id="reward-modal-eyebrow">NOVO ITEM</span>
+        <button class="icon-btn" type="button" id="reward-modal-x-btn" aria-label="Fechar janela">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="reward-modal-preview" id="reward-modal-preview"></div>
+
+      <h2 class="reward-modal-title" id="reward-modal-title">Item adquirido!</h2>
+      <p class="reward-modal-subtitle" id="reward-modal-subtitle"></p>
+
+      <div class="reward-modal-badges" id="reward-modal-badges"></div>
+
+      <div class="reward-modal-actions">
+        <button class="btn btn--soft btn--sm" type="button" id="reward-modal-action-btn" hidden>Ir para Avatar</button>
+        <button class="btn btn--primary btn--sm" type="button" id="reward-modal-close-btn">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
