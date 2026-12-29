@@ -1,11 +1,11 @@
 /**
  * VetorCloud — js/app.js
- * Ponto de entrada ES Module (schema v7+): liga Onboarding, 5 abas (incluindo Quarto),
- * Avatar em 2 níveis, Loja em 2 níveis, acessórios combináveis, Meta da semana,
- * detecção automática de categorias, códigos promocionais (inclui dev-tudo),
+ * Ponto de entrada ES Module (schema v7+): liga Onboarding (com Não binário),
+ * 5 abas (incluindo Quarto), Avatar em 2 níveis, Loja em 2 níveis, acessórios combináveis,
+ * Meta da semana, detecção automática de categorias, códigos promocionais (inclui dev-tudo),
  * poções de XP, mascotes, pelúcias, adesivos, pegadinha do Xbox One,
  * sistema de níveis (LV 1 ao 50), títulos desbloqueáveis, fila de pop-ups,
- * exportação PNG de alta qualidade, pop-up de novidades e reset.
+ * exportação PNG de alta qualidade, pop-up de novidades em tópicos e reset.
  */
 
 import { loadState, resetState, saveState } from './storage.js';
@@ -35,16 +35,20 @@ import {
 import { getLocalDateKey, syncStreakState } from './logic/streak.js';
 import { renderApp, renderOnboarding, renderRewardModal } from './ui/render.js';
 
-const APP_VERSION = '0.2.0-beta';
+const APP_VERSION = '0.3.0-beta';
 const SEEN_VERSION_STORAGE_KEY = 'vetorcloud_seen_version_v1';
 
 const CHANGELOG_MODAL = Object.freeze({
   eyebrow: `NOVIDADES · ${APP_VERSION}`,
   title: 'O que há de novo no VetorCloud',
-  subtitle:
-    '• Máscaras do Hollow Knight e da Hornet na Loja\n' +
-    '• Título BARATÃO ao ter as duas máscaras\n' +
-    '• Botões de tirar foto em PNG no Avatar e no Quarto',
+  items: [
+    'Pop-up de novidades agora aparece só uma vez e em lista de tópicos',
+    'Opção Não binário na criação de personagem e no perfil',
+    'Camisa listrada P&B na Loja',
+    'Novo mascote: Pantera (gato preto)',
+    'Nova pelúcia de Pimenta para o Quarto',
+    'Cabelo de oncinha corrigido',
+  ],
   previews: [{ kind: 'level', label: APP_VERSION }],
   badges: [{ text: 'ATUALIZAÇÃO', className: 'badge--done' }],
 });
@@ -57,10 +61,21 @@ const AVATAR_BASE_LAYERS = new Set([
   'bangs',
 ]);
 
+function normalizeGender(value) {
+  if (value === 'girl' || value === 'nonbinary') return value;
+  return 'boy';
+}
+
+function getDefaultHairTab(gender) {
+  if (gender === 'girl') return 'girl';
+  if (gender === 'nonbinary') return 'unisex';
+  return 'boy';
+}
+
 let state = loadState();
 let onboardingDraft = null;
 let wardrobeError = '';
-let wardrobeHairTab = state.profile.gender === 'girl' ? 'girl' : 'boy';
+let wardrobeHairTab = getDefaultHairTab(state.profile.gender);
 let avatarTab = 'wardrobe';
 let avatarSubfilter = 'all';
 let shopFilter = 'avatar';
@@ -89,15 +104,19 @@ function getAvatarTabForItem(item) {
 }
 
 /* ==========================================================================
-   POP-UP DE NOVIDADES POR VERSÃO
+   POP-UP DE NOVIDADES POR VERSÃO (APARECE APENAS 1 VEZ)
    ========================================================================== */
 
-function openChangelogModal() {
+function markChangelogSeen() {
   try {
     window.localStorage.setItem(SEEN_VERSION_STORAGE_KEY, APP_VERSION);
   } catch {
     // Ignora bloqueio de storage
   }
+}
+
+function openChangelogModal() {
+  markChangelogSeen();
   openRewardModal(CHANGELOG_MODAL);
 }
 
@@ -105,9 +124,9 @@ function checkChangelogOnLaunch() {
   if (isOnboardingActive()) return;
   try {
     const seen = window.localStorage.getItem(SEEN_VERSION_STORAGE_KEY);
-    if (seen !== APP_VERSION) {
-      openChangelogModal();
-    }
+    if (seen === APP_VERSION) return;
+    markChangelogSeen();
+    openRewardModal(CHANGELOG_MODAL);
   } catch {
     // Ignora bloqueio de storage
   }
@@ -177,15 +196,16 @@ function exportSvgMountAsPng(mountId, filename, scale = 16) {
 }
 
 function createOnboardingDraft() {
-  const gender = state.profile.gender === 'girl' ? 'girl' : 'boy';
+  const gender = normalizeGender(state.profile.gender);
   const currentName = state.profile.displayName || '';
   const initialHair =
-    state.inventory.equipped.hairStyle || (gender === 'girl' ? 'hair-bob' : 'hair-short');
+    state.inventory.equipped.hairStyle ||
+    (gender === 'girl' ? 'hair-bob' : gender === 'nonbinary' ? 'hair-wolf' : 'hair-short');
 
   return {
     displayName: currentName && currentName !== 'Seu avatar' ? currentName : '',
     gender,
-    hairTab: gender,
+    hairTab: getDefaultHairTab(gender),
     equipped: {
       background: 'bg-paper',
       skin: state.inventory.equipped.skin || 'skin-warm',
@@ -519,15 +539,17 @@ function bindOnboardingEvents() {
     if (!(target instanceof HTMLInputElement)) return;
 
     if (target.name === 'onboarding-gender') {
-      const nextGender = target.value === 'girl' ? 'girl' : 'boy';
+      const nextGender = normalizeGender(target.value);
       onboardingDraft.gender = nextGender;
-      onboardingDraft.hairTab = nextGender;
+      onboardingDraft.hairTab = getDefaultHairTab(nextGender);
       renderOnboarding(onboardingDraft);
       return;
     }
 
     if (target.name === 'onboarding-hair-tab') {
-      onboardingDraft.hairTab = target.value === 'girl' ? 'girl' : 'boy';
+      onboardingDraft.hairTab = ['boy', 'girl', 'unisex'].includes(target.value)
+        ? target.value
+        : 'boy';
       renderOnboarding(onboardingDraft);
       return;
     }
@@ -576,7 +598,7 @@ function bindOnboardingEvents() {
       return;
     }
 
-    const gender = onboardingDraft.gender === 'girl' ? 'girl' : 'boy';
+    const gender = normalizeGender(onboardingDraft.gender);
 
     state = {
       ...state,
@@ -604,7 +626,7 @@ function bindOnboardingEvents() {
       },
     };
 
-    wardrobeHairTab = gender;
+    wardrobeHairTab = getDefaultHairTab(gender);
     avatarTab = 'wardrobe';
     avatarSubfilter = 'all';
     onboardingDraft = null;
@@ -615,7 +637,7 @@ function bindOnboardingEvents() {
     const navToday = document.getElementById('nav-today');
     if (navToday) navToday.checked = true;
 
-    showNotice(`Bem-vindo(a), ${cleanName}! Concluir 1 meta hoje acende sua ofensiva.`, 4500);
+    showNotice(`Boas-vindas, ${cleanName}! Concluir 1 meta hoje acende sua ofensiva.`, 4500);
     reconcileStreak(true);
     checkChangelogOnLaunch();
   });
@@ -1079,14 +1101,14 @@ function bindEvents() {
     });
   }
 
-  // Aba Avatar: alternar perfil (Menino / Menina)
+  // Aba Avatar: alternar perfil (Menino / Menina / Não binário)
   const wardrobeGenderGroup = document.getElementById('wardrobe-gender-group');
   if (wardrobeGenderGroup) {
     wardrobeGenderGroup.addEventListener('change', (event) => {
       const target = event.target;
       if (!(target instanceof HTMLInputElement) || target.name !== 'wardrobe-gender') return;
 
-      const nextGender = target.value === 'girl' ? 'girl' : 'boy';
+      const nextGender = normalizeGender(target.value);
       if (state.profile.gender === nextGender) return;
 
       state = {
@@ -1096,7 +1118,7 @@ function bindEvents() {
           gender: nextGender,
         },
       };
-      wardrobeHairTab = nextGender;
+      wardrobeHairTab = getDefaultHairTab(nextGender);
       persist();
       showNotice('Perfil atualizado. Você continua livre para usar qualquer corte!', 2800);
       updateUI();

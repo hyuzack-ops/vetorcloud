@@ -2,7 +2,8 @@
  * VetorCloud — js/ui/avatar.js
  * Renderizador pixel art 32×32 em camadas usando SVG (shape-rendering: crispEdges).
  * Schema v7+: 18 cortes de cabelo, 13 acessórios combináveis em múltipla escolha
- * (inclui Máscara Hollow Knight e Máscara da Hornet) e recompensas de Nível (LV 15 ao LV 50).
+ * (inclui Máscara Hollow Knight e Máscara da Hornet), camisa listrada P&B,
+ * mascote Pantera e recompensas de Nível (LV 15 ao LV 50).
  */
 
 export const AVATAR_SIZE = 32;
@@ -329,10 +330,10 @@ const HAIR_COLORS = {
   },
   'hair-leopard': {
     label: 'Oncinha',
-    swatch: '#E3C37A',
+    swatch: '#E6C87E',
     base: '#E6C87E',
     highlight: '#F5DF9E',
-    shadow: '#B5893D',
+    shadow: '#B88D42',
     pattern: 'leopard',
   },
   'hair-neon-mix': {
@@ -377,10 +378,24 @@ function expandPatternRects(rects, palette) {
             fill = rect.fill === 'H' ? '#383032' : rect.fill === 'S' ? '#120E0F' : '#1E191B';
           }
         } else if (palette.pattern === 'leopard') {
-          const hash = (px * 7 + py * 13) % 11;
-          if (hash === 1 || hash === 6) {
+          // Rosetas clássicas de oncinha, bem espaçadas e sem ruído excessivo
+          const isSpotCore =
+            (px === 12 && py === 7) ||
+            (px === 18 && py === 8) ||
+            (px === 10 && py === 12) ||
+            (px === 21 && py === 13) ||
+            (px === 15 && py === 6) ||
+            (px === 10 && py === 18) ||
+            (px === 22 && py === 19);
+          const isSpotRim =
+            (px === 13 && py === 7) ||
+            (px === 19 && py === 8) ||
+            (px === 11 && py === 12) ||
+            (px === 22 && py === 13);
+
+          if (isSpotCore) {
             fill = '#3B2314';
-          } else if (hash === 2 || hash === 7) {
+          } else if (isSpotRim) {
             fill = '#9C5E26';
           } else {
             fill = rect.fill === 'H' ? '#F5DF9E' : rect.fill === 'S' ? '#C79F52' : '#E6C87E';
@@ -555,7 +570,7 @@ const HAIR_STYLES = {
     ],
   },
 
-  // Menina (8: 4 originais + 4 novos)
+  // Menina (8)
   'hair-bob': {
     label: 'Chanel curto',
     gender: 'girl',
@@ -900,6 +915,24 @@ const TOPS = {
       r(11, 23, 10, 1, '#D5CBBF'),
       r(9, 19, 2, 2, '#E0D7CA'),
       r(21, 19, 2, 2, '#E0D7CA'),
+    ],
+  },
+  'top-striped': {
+    label: 'Camisa listrada P&B',
+    swatch: '#FAF7F2',
+    shortSleeve: true,
+    rects: [
+      r(11, 18, 10, 1, '#1A1818'),
+      r(11, 19, 10, 1, '#FAF7F2'),
+      r(11, 20, 10, 1, '#1A1818'),
+      r(11, 21, 10, 1, '#FAF7F2'),
+      r(11, 22, 10, 1, '#1A1818'),
+      r(11, 23, 10, 1, '#FAF7F2'),
+      r(13, 18, 6, 1, '#121010'),
+      r(9, 19, 2, 1, '#FAF7F2'),
+      r(9, 20, 2, 1, '#1A1818'),
+      r(21, 19, 2, 1, '#FAF7F2'),
+      r(21, 20, 2, 1, '#1A1818'),
     ],
   },
   'top-red': {
@@ -1320,7 +1353,6 @@ const ACCESSORIES = {
     swatch: '#F4F3EE',
     previewViewBox: '9 3 14 15',
     rects: [
-      // Chifres bifurcados
       r(10, 4, 1, 4, '#F4F3EE'),
       r(11, 5, 1, 2, '#E3E1D8'),
       r(11, 7, 1, 2, '#F4F3EE'),
@@ -1329,12 +1361,10 @@ const ACCESSORIES = {
       r(20, 5, 1, 2, '#E3E1D8'),
       r(20, 7, 1, 2, '#F4F3EE'),
       r(22, 6, 1, 1, '#E3E1D8'),
-      // Máscara oval branca
       r(11, 8, 10, 1, '#E3E1D8'),
       r(10, 9, 12, 6, '#F4F3EE'),
       r(11, 15, 10, 2, '#F4F3EE'),
       r(13, 17, 6, 1, '#E3E1D8'),
-      // Olhos vazados escuros
       r(12, 11, 3, 3, '#18171A'),
       r(17, 11, 3, 3, '#18171A'),
       r(12, 11, 1, 1, '#2F2D33'),
@@ -1346,17 +1376,14 @@ const ACCESSORIES = {
     swatch: '#F8F7F2',
     previewViewBox: '9 2 14 16',
     rects: [
-      // Chifres longos e pontudos
       r(11, 3, 1, 6, '#F8F7F2'),
       r(10, 5, 1, 5, '#E6E4DB'),
       r(20, 3, 1, 6, '#F8F7F2'),
       r(21, 5, 1, 5, '#E6E4DB'),
-      // Máscara estreita
       r(11, 9, 10, 1, '#E6E4DB'),
       r(10, 10, 12, 5, '#F8F7F2'),
       r(11, 15, 10, 2, '#F8F7F2'),
       r(13, 17, 6, 1, '#E6E4DB'),
-      // Olhos inclinados
       r(12, 12, 3, 2, '#18171A'),
       r(13, 14, 2, 1, '#18171A'),
       r(17, 12, 3, 2, '#18171A'),
@@ -1396,6 +1423,31 @@ const PETS = {
       r(7, 28, 2, 1, '#E6C8A0'),
       r(2, 26, 1, 2, '#5C3A24'),
       r(1, 25, 1, 1, '#8C5C38'),
+    ],
+  },
+  'pet-pantera': {
+    label: 'Pantera',
+    swatch: '#1B1A1F',
+    previewViewBox: '1 19 10 11',
+    rects: [
+      // Orelhas triangulares
+      r(3, 20, 1, 1, '#1B1A1F'),
+      r(8, 20, 1, 1, '#1B1A1F'),
+      r(3, 21, 6, 3, '#1B1A1F'),
+      r(4, 21, 1, 1, '#2E2C35'),
+      r(7, 21, 1, 1, '#2E2C35'),
+      // Olhos âmbar/amarelos brilhantes
+      r(4, 22, 1, 1, '#F2C14E'),
+      r(7, 22, 1, 1, '#F2C14E'),
+      r(5, 23, 2, 1, '#4D3B47'),
+      // Corpo e patinhas
+      r(3, 24, 6, 4, '#1B1A1F'),
+      r(4, 25, 4, 2, '#28262E'),
+      r(3, 28, 2, 1, '#1B1A1F'),
+      r(7, 28, 2, 1, '#1B1A1F'),
+      // Rabinho curvo
+      r(9, 26, 1, 2, '#1B1A1F'),
+      r(10, 25, 1, 1, '#2E2C35'),
     ],
   },
   'pet-recife-rat': {

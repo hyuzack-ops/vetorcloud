@@ -1,7 +1,7 @@
 /**
  * VetorCloud — js/data/items.js
  * Catálogo oficial de itens (Avatar, Quarto, Mascotes, Escudos, Poções de XP,
- * pegadinhas, acessórios combináveis e recompensas exclusivas de Nível — Schema v7).
+ * pegadinhas, acessórios combináveis e recompensas exclusivas de Nível — Schema v7+).
  */
 
 import { AVATAR_ASSETS } from '../ui/avatar.js';
@@ -568,6 +568,15 @@ export const SHOP_ITEMS = Object.freeze([
     showInShop: false,
   }),
   buildItem({
+    id: 'top-striped',
+    layer: 'top',
+    name: 'Camisa listrada P&B',
+    price: 45,
+    xpReward: 15,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
     id: 'top-red',
     layer: 'top',
     name: 'Moletom lacre',
@@ -830,6 +839,15 @@ export const SHOP_ITEMS = Object.freeze([
     name: 'Cachorro Orelha',
     price: 70,
     xpReward: 25,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'pet-pantera',
+    layer: 'pet',
+    name: 'Pantera',
+    price: 65,
+    xpReward: 22,
     starter: false,
     showInShop: true,
   }),
@@ -1136,6 +1154,15 @@ export const SHOP_ITEMS = Object.freeze([
     name: 'Pelúcia Gengar',
     price: 45,
     xpReward: 16,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'plush-pepper',
+    layer: 'roomPlushie',
+    name: 'Pelúcia de Pimenta',
+    price: 40,
+    xpReward: 14,
     starter: false,
     showInShop: true,
   }),

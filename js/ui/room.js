@@ -1,8 +1,8 @@
 /**
  * VetorCloud — js/ui/room.js
  * Renderizador pixel art 72×44 em camadas (perspectiva 2.5D) usando SVG.
- * Schema v6: inclui Adesivo 67 HD (LV 07), Quadro O Um Anel HD (LV 20)
- * e Quarto Floresta (LV 40).
+ * Schema v6+: inclui Adesivo 67 HD (LV 07), Quadro O Um Anel HD (LV 20),
+ * Quarto Floresta (LV 40) e pelúcia de Pimenta.
  */
 
 import { createAvatarSvg } from './avatar.js';
@@ -91,7 +91,7 @@ function createSpriteSvg(grid, palette, attrs = {}) {
 }
 
 /* ==========================================================================
-   1. PAREDES E PISOS (perspectiva 2.5D — inclui Quarto Floresta LV 40)
+1. PAREDES E PISOS (perspectiva 2.5D — inclui Quarto Floresta LV 40)
    ========================================================================== */
 
 function buildRoomShell(palette) {
@@ -134,29 +134,23 @@ function buildRoomShell(palette) {
   }
 
   if (palette.forest) {
-    // Silhuetas de pinheiros e troncos ao fundo (clima Over the Garden Wall)
     rects.push(
-      // Árvore esquerda (entre guarda-roupa e quadro)
       r(21, 12, 2, 11, '#1A261E'),
       r(20, 4, 4, 8, '#233B2A'),
       r(19, 7, 6, 6, '#1E3325'),
       r(21, 2, 2, 2, '#2B4A34'),
-      // Árvore direita (entre quadro e estante)
       r(47, 11, 2, 12, '#1A261E'),
       r(46, 3, 4, 9, '#233B2A'),
       r(45, 6, 6, 6, '#1E3325'),
       r(47, 1, 2, 2, '#2B4A34'),
-      // Copas suaves atrás do quadro
       r(25, 14, 20, 9, '#243D2C'),
       r(27, 11, 16, 4, '#2A4733'),
-      // Folhinhas de outono e vagalumes dourados
       r(23, 6, 1, 1, '#D97B29'),
       r(45, 9, 1, 1, '#C95A2B'),
       r(26, 16, 1, 1, '#F5D061'),
       r(43, 15, 1, 1, '#F5D061'),
       r(22, 18, 1, 1, '#FFE680'),
       r(49, 19, 1, 1, '#FFE680'),
-      // Musgo sutil no rodapé
       r(20, 23, 8, 1, '#3D6344'),
       r(42, 23, 9, 1, '#3D6344'),
     );
@@ -225,7 +219,6 @@ const ROOM_WALLS = {
     }),
   },
 
-  // LV 40 — Quarto Floresta (Over the Garden Wall)
   'wall-forest': {
     label: 'Quarto Floresta',
     swatch: '#2D4F38',
@@ -243,7 +236,7 @@ const ROOM_WALLS = {
 };
 
 /* ==========================================================================
-   2. MÓVEIS FIXOS: GUARDA-ROUPA (ESQ) + ESTANTE DE LIVROS (DIR) + MESA (DIR)
+2. MÓVEIS FIXOS: GUARDA-ROUPA (ESQ) + ESTANTE DE LIVROS (DIR) + MESA (DIR)
    ========================================================================== */
 
 const WARDROBE_BASE_RECTS = [
@@ -297,7 +290,7 @@ const DESK_BASE_RECTS = [
 ];
 
 /* ==========================================================================
-   3. ADESIVOS DO GUARDA-ROUPA (sprites nítidos — inclui Adesivo 67 HD LV 07)
+3. ADESIVOS DO GUARDA-ROUPA (sprites nítidos — inclui Adesivo 67 HD LV 07)
    ========================================================================== */
 
 const ROOM_STICKERS = {
@@ -389,7 +382,6 @@ const ROOM_STICKERS = {
     },
   },
 
-// LV 07 — Adesivo 67 (azul vibrante com contorno escuro)
   'sticker-67': {
     label: 'Adesivo 67',
     swatch: '#2C98FF',
@@ -399,10 +391,10 @@ const ROOM_STICKERS = {
       w: 5.8,
       h: 4.4,
       palette: {
-        D: '#0B2A45', // Contorno escuro
-        B: '#2C98FF', // Azul principal
-        L: '#59B2FF', // Brilho leve no topo
-        W: '#7A5337', // Recorte interno do "6" (harmoniza com a madeira da porta)
+        D: '#0B2A45',
+        B: '#2C98FF',
+        L: '#59B2FF',
+        W: '#7A5337',
       },
       grid: [
         '....DDDDD..DDDDDDDD.',
@@ -421,11 +413,10 @@ const ROOM_STICKERS = {
 };
 
 /* ==========================================================================
-   4. DECORAÇÃO DE PAREDE (QUADROS DETALHADOS + O UM ANEL LV 20 + GUITARRA)
+4. DECORAÇÃO DE PAREDE (QUADROS DETALHADOS + O UM ANEL LV 20 + GUITARRA)
    ========================================================================== */
 
 const ROOM_WALL_ARTS = {
-  // Quadro clássico do Minecraft: "Skull on Fire"
   'art-minimal': {
     label: 'Quadro Minecraft',
     swatch: '#1B3B7A',
@@ -474,7 +465,6 @@ const ROOM_WALL_ARTS = {
     },
   },
 
-  // Quadro Castlevania: Order of Ecclesia
   'art-castlevania': {
     label: 'Quadro Castlevania',
     swatch: '#243C5A',
@@ -520,7 +510,6 @@ const ROOM_WALL_ARTS = {
     },
   },
 
-  // Quadro Elden Ring
   'art-elden-ring': {
     label: 'Quadro Elden Ring',
     swatch: '#162C30',
@@ -561,7 +550,6 @@ const ROOM_WALL_ARTS = {
     },
   },
 
-  // LV 20 — Quadro O Um Anel (Senhor dos Anéis sobre o mapa da Terra-média)
   'art-one-ring': {
     label: 'Quadro O Um Anel',
     swatch: '#D49A2A',
@@ -571,15 +559,15 @@ const ROOM_WALL_ARTS = {
       w: 14,
       h: 10,
       palette: {
-        F: '#261A10', // Moldura madeira escura
-        P: '#B8956A', // Mapa pergaminho base
-        M: '#99754D', // Mapa sombra / linhas
-        D: '#6E4E2E', // Sombra sob o anel
-        B: '#8C5E14', // Ouro sombra
-        G: '#D49A2A', // Ouro médio
-        Y: '#FFE066', // Ouro brilho
-        W: '#FFF7D1', // Reflexo intenso
-        R: '#FF6E1A', // Inscrição élfica em fogo
+        F: '#261A10',
+        P: '#B8956A',
+        M: '#99754D',
+        D: '#6E4E2E',
+        B: '#8C5E14',
+        G: '#D49A2A',
+        Y: '#FFE066',
+        W: '#FFF7D1',
+        R: '#FF6E1A',
       },
       grid: [
         'FFFFFFFFFFFFFFFFFFFFFF',
@@ -602,7 +590,6 @@ const ROOM_WALL_ARTS = {
     },
   },
 
-  // Guitarra elétrica pendurada na parede
   'art-guitar': {
     label: 'Guitarra na parede',
     swatch: '#C24136',
@@ -624,7 +611,7 @@ const ROOM_WALL_ARTS = {
 };
 
 /* ==========================================================================
-   5. LENÇÓIS DA CAMA (3 grátis + Planet Her em alta definição 32×12)
+5. LENÇÓIS DA CAMA (3 grátis + Planet Her em alta definição 32×12)
    ========================================================================== */
 
 const PLANET_HER_SPRITE = {
@@ -702,7 +689,7 @@ function buildSheetRects(sheetId) {
 }
 
 /* ==========================================================================
-   6. ESPAÇO DE DESCANSO (CAMA / SOFÁ / PUFF)
+6. ESPAÇO DE DESCANSO (CAMA / SOFÁ / PUFF)
    ========================================================================== */
 
 const ROOM_RESTS = {
@@ -761,7 +748,7 @@ const ROOM_RESTS = {
 };
 
 /* ==========================================================================
-   7. PELÚCIAS NA CAMA (múltipla escolha — podem aparecer juntas!)
+7. PELÚCIAS NA CAMA (múltipla escolha — podem aparecer juntas!)
    ========================================================================== */
 
 const ROOM_PLUSHIES = {
@@ -806,10 +793,29 @@ const ROOM_PLUSHIES = {
       r(17, 30, 2, 1, '#6C42A3'),
     ],
   },
+
+  'plush-pepper': {
+    label: 'Pelúcia de Pimenta',
+    swatch: '#D92D20',
+    previewViewBox: '17 24 8 9',
+    rects: [
+      // Cabinho verde
+      r(20, 25, 1, 1, '#3D8C40'),
+      r(19, 26, 3, 1, '#4E9E52'),
+      // Corpo curvo vermelho com brilho
+      r(18, 27, 4, 2, '#D92D20'),
+      r(19, 27, 1, 1, '#FF6B5C'),
+      r(19, 29, 3, 2, '#C2271B'),
+      r(20, 31, 2, 1, '#A11E14'),
+      // Olhinhos fofos
+      r(19, 28, 1, 1, '#1A1412'),
+      r(21, 28, 1, 1, '#1A1412'),
+    ],
+  },
 };
 
 /* ==========================================================================
-   8. SETUP DA MESA DE COMPUTADOR
+8. SETUP DA MESA DE COMPUTADOR
    ========================================================================== */
 
 const ROOM_DESK_SETUPS = {
@@ -858,7 +864,7 @@ const ROOM_DESK_SETUPS = {
 };
 
 /* ==========================================================================
-   9. TAPETES E EXTRAS DE CHÃO (HALTERES)
+9. TAPETES E EXTRAS DE CHÃO (HALTERES)
    ========================================================================== */
 
 const ROOM_RUGS = {
@@ -1024,10 +1030,8 @@ export function createRoomSvg(room = {}, equipped = {}, options = {}) {
     return group;
   };
 
-  // 1. Parede + Piso
   addGroup('wall', ROOM_WALLS[current.roomWall]?.rects ?? []);
 
-  // 2. Guarda-roupa + Adesivos (sub-grades nítidas)
   addGroup('wardrobe', WARDROBE_BASE_RECTS);
   const stickersGroup = addGroup('stickers');
   for (const stickerId of current.stickers) {
@@ -1039,20 +1043,16 @@ export function createRoomSvg(room = {}, equipped = {}, options = {}) {
     }
   }
 
-  // 3. Decoração de parede (Quadros detalhados ou Guitarra)
   const wallArtDef = ROOM_WALL_ARTS[current.roomWallArt];
   const wallArtGroup = addGroup('wallArt', wallArtDef?.rects ?? []);
   if (wallArtDef?.sprite) {
     appendSpriteToGroup(wallArtGroup, wallArtDef.sprite);
   }
 
-  // 4. Estante de livros
   addGroup('bookshelf', BOOKSHELF_BASE_RECTS);
 
-  // 5. Tapete no centro do chão
   addGroup('rug', ROOM_RUGS[current.roomRug]?.rects ?? []);
 
-  // 6. Cama / Sofá / Puff + Lençol especial (Planet Her) + Pelúcias na cama
   const restDef = ROOM_RESTS[current.roomRest] || ROOM_RESTS['rest-bed'];
   const restGroup = addGroup('rest', restDef.buildRects(current.roomSheet));
   if (current.roomRest === 'rest-bed') {
@@ -1065,17 +1065,14 @@ export function createRoomSvg(room = {}, equipped = {}, options = {}) {
   const plushRects = current.plushies.flatMap((id) => ROOM_PLUSHIES[id]?.rects ?? []);
   addGroup('plushies', plushRects);
 
-  // 7. Mesa de PC + Setup escolhido
   addGroup('desk', DESK_BASE_RECTS);
   addGroup('deskSetup', ROOM_DESK_SETUPS[current.roomDeskSetup]?.rects ?? []);
 
-  // 8. Extra de chão (Halteres)
   addGroup(
     'floorExtra',
     current.roomFloorExtra ? (ROOM_FLOOR_EXTRAS[current.roomFloorExtra]?.rects ?? []) : [],
   );
 
-  // 9. Avatar + Mascote centralizados no quarto (sem o fundo 32×32 antigo)
   if (showAvatar) {
     const avatarSvg = createAvatarSvg(equipped);
     const bgGroup = avatarSvg.querySelector('[data-layer="background"]');

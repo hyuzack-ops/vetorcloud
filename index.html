@@ -69,10 +69,10 @@
               >
             </div>
 
-            <!-- Perfil: Menino / Menina -->
+            <!-- Perfil: Menino / Menina / Não binário -->
             <fieldset class="choice-fieldset">
               <legend class="form-label">Perfil</legend>
-              <div class="choice-grid choice-grid--2" id="onboarding-gender-group">
+              <div class="choice-grid choice-grid--3" id="onboarding-gender-group">
                 <label class="choice-option" for="onboarding-gender-boy">
                   <input class="sr-only" type="radio" name="onboarding-gender" id="onboarding-gender-boy" value="boy" data-gender="boy" checked>
                   <span class="choice-tile choice-tile--row">
@@ -84,6 +84,13 @@
                   <input class="sr-only" type="radio" name="onboarding-gender" id="onboarding-gender-girl" value="girl" data-gender="girl">
                   <span class="choice-tile choice-tile--row">
                     <span>Menina</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-gender-nonbinary">
+                  <input class="sr-only" type="radio" name="onboarding-gender" id="onboarding-gender-nonbinary" value="nonbinary" data-gender="nonbinary">
+                  <span class="choice-tile choice-tile--row">
+                    <span>Não binário</span>
                   </span>
                 </label>
               </div>
@@ -153,7 +160,7 @@
             <fieldset class="choice-fieldset" id="onboarding-hair-style-group">
               <legend class="form-label">Tipo de cabelo</legend>
 
-              <div class="choice-grid choice-grid--2 hair-group-tabs" id="onboarding-hair-tab-group" role="group" aria-label="Filtrar cortes iniciais">
+              <div class="choice-grid choice-grid--3 hair-group-tabs" id="onboarding-hair-tab-group" role="group" aria-label="Filtrar cortes iniciais">
                 <label class="choice-option" for="onboarding-hair-tab-boy">
                   <input class="sr-only" type="radio" name="onboarding-hair-tab" id="onboarding-hair-tab-boy" value="boy" data-hair-tab="boy" checked>
                   <span class="choice-tile choice-tile--row choice-tile--compact">Menino</span>
@@ -162,6 +169,11 @@
                 <label class="choice-option" for="onboarding-hair-tab-girl">
                   <input class="sr-only" type="radio" name="onboarding-hair-tab" id="onboarding-hair-tab-girl" value="girl" data-hair-tab="girl">
                   <span class="choice-tile choice-tile--row choice-tile--compact">Menina</span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-tab-unisex">
+                  <input class="sr-only" type="radio" name="onboarding-hair-tab" id="onboarding-hair-tab-unisex" value="unisex" data-hair-tab="unisex">
+                  <span class="choice-tile choice-tile--row choice-tile--compact">Unissex</span>
                 </label>
               </div>
 
@@ -213,6 +225,40 @@
                   <span class="choice-tile">
                     <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-ponytail"></span>
                     <span class="choice-label">Rabo de cavalo</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="choice-grid choice-grid--2" data-gender-group="unisex" hidden>
+                <label class="choice-option" for="onboarding-hair-afro">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-afro" value="hair-afro" data-layer="hairStyle" data-item-id="hair-afro" data-gender="unisex">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-afro"></span>
+                    <span class="choice-label">Black power</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-dreads">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-dreads" value="hair-dreads" data-layer="hairStyle" data-item-id="hair-dreads" data-gender="unisex">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-dreads"></span>
+                    <span class="choice-label">Dreads</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-bun">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-bun" value="hair-bun" data-layer="hairStyle" data-item-id="hair-bun" data-gender="unisex">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-bun"></span>
+                    <span class="choice-label">Coque alto</span>
+                  </span>
+                </label>
+
+                <label class="choice-option" for="onboarding-hair-wolf">
+                  <input class="sr-only" type="radio" name="onboarding-hair-style" id="onboarding-hair-wolf" value="hair-wolf" data-layer="hairStyle" data-item-id="hair-wolf" data-gender="unisex">
+                  <span class="choice-tile">
+                    <span class="choice-preview" data-preview-layer="hairStyle" data-preview-id="hair-wolf"></span>
+                    <span class="choice-label">Wolf cut</span>
                   </span>
                 </label>
               </div>
@@ -660,7 +706,7 @@
 
                 <div class="form-field">
                   <span class="form-label">Perfil</span>
-                  <div class="choice-grid choice-grid--2" id="wardrobe-gender-group">
+                  <div class="choice-grid choice-grid--3" id="wardrobe-gender-group">
                     <label class="choice-option" for="wardrobe-gender-boy">
                       <input class="sr-only" type="radio" name="wardrobe-gender" id="wardrobe-gender-boy" value="boy" data-gender="boy" checked>
                       <span class="choice-tile choice-tile--row choice-tile--compact">Menino</span>
@@ -668,6 +714,10 @@
                     <label class="choice-option" for="wardrobe-gender-girl">
                       <input class="sr-only" type="radio" name="wardrobe-gender" id="wardrobe-gender-girl" value="girl" data-gender="girl">
                       <span class="choice-tile choice-tile--row choice-tile--compact">Menina</span>
+                    </label>
+                    <label class="choice-option" for="wardrobe-gender-nonbinary">
+                      <input class="sr-only" type="radio" name="wardrobe-gender" id="wardrobe-gender-nonbinary" value="nonbinary" data-gender="nonbinary">
+                      <span class="choice-tile choice-tile--row choice-tile--compact">Não binário</span>
                     </label>
                   </div>
                 </div>

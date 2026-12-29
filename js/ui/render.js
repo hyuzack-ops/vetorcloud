@@ -1,8 +1,8 @@
 /**
  * VetorCloud — js/ui/render.js
- * Atualiza o DOM existente a partir do estado da aplicação (schema v7).
+ * Atualiza o DOM existente a partir do estado da aplicação (schema v7+).
  * Alinhado a index.html (Onboarding + 5 abas + Avatar em 2 níveis + Loja em 2 níveis +
- * Acessórios combináveis + Meta da semana + Categorias automáticas + Títulos + Modal).
+ * Acessórios combináveis + Meta da semana + Categorias automáticas + Títulos + Modal em tópicos).
  */
 
 import { createLayerPreviewSvg, renderAvatar } from './avatar.js';
@@ -441,7 +441,8 @@ export function renderOnboarding(draft) {
     input.checked = input.value === draft.gender;
   });
 
-  const activeHairTab = draft.hairTab || draft.gender || 'boy';
+  const activeHairTab =
+    draft.hairTab || (draft.gender === 'nonbinary' ? 'unisex' : draft.gender || 'boy');
   view.querySelectorAll('input[name="onboarding-hair-tab"]').forEach((input) => {
     input.checked = input.value === activeHairTab;
   });
@@ -753,7 +754,6 @@ function renderEquippedSummary(state) {
     fragment.appendChild(row);
   }
 
-  // Resumo dos acessórios combináveis (múltipla escolha)
   const activeAccs = Array.isArray(state.inventory.equipped.accessories)
     ? state.inventory.equipped.accessories
     : [];
@@ -1111,7 +1111,9 @@ function buildRoomCollectionCard(item, layer, isActive, activeLabel, inactiveLab
 
 function renderWardrobe(state, options = {}) {
   const wardrobeError = options.wardrobeError || '';
-  const activeHairTab = options.wardrobeHairTab || state.profile.gender || 'boy';
+  const activeHairTab =
+    options.wardrobeHairTab ||
+    (state.profile.gender === 'nonbinary' ? 'unisex' : state.profile.gender || 'boy');
 
   const { safeTab, resolvedSubId } = renderAvatarNavigation(
     state,
@@ -1313,7 +1315,7 @@ function renderRoomSection(state) {
       const empty = document.createElement('p');
       empty.className = 'empty-state';
       empty.textContent =
-        'Você ainda não tem pelúcias. Compre Pikachu de Garchomp ou Gengar na Loja!';
+        'Você ainda não tem pelúcias. Compre Pikachu de Garchomp, Gengar ou Pimenta na Loja!';
       frag.appendChild(empty);
     } else {
       for (const item of ownedPlushies) {
@@ -1737,7 +1739,7 @@ function renderShop(state, { shopFilter = 'avatar', shopSubfilter = 'all', shopH
 }
 
 /* ==========================================================================
-   POP-UP ESTILIZADO (LEVEL UP / TÍTULOS / COMPRA / CÓDIGO / PEGADINHA)
+   POP-UP ESTILIZADO (LEVEL UP / TÍTULOS / COMPRA / CÓDIGO / NOVIDADES EM TÓPICOS)
    ========================================================================== */
 
 export function renderRewardModal(modalData, state = null) {
@@ -1758,9 +1760,30 @@ export function renderRewardModal(modalData, state = null) {
 
   if (eyebrowEl) eyebrowEl.textContent = modalData.eyebrow || 'RECOMPENSA';
   if (titleEl) titleEl.textContent = modalData.title || 'Adquirido!';
+
   if (subtitleEl) {
-    subtitleEl.textContent = modalData.subtitle || '';
-    subtitleEl.hidden = !modalData.subtitle;
+    if (Array.isArray(modalData.items) && modalData.items.length > 0) {
+      const list = document.createElement('ul');
+      list.style.textAlign = 'left';
+      list.style.margin = '0 auto';
+      list.style.paddingLeft = '20px';
+      list.style.display = 'flex';
+      list.style.flexDirection = 'column';
+      list.style.gap = '6px';
+      list.style.listStyleType = 'disc';
+
+      for (const text of modalData.items) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        list.appendChild(li);
+      }
+
+      subtitleEl.replaceChildren(list);
+      subtitleEl.hidden = false;
+    } else {
+      subtitleEl.textContent = modalData.subtitle || '';
+      subtitleEl.hidden = !modalData.subtitle;
+    }
   }
 
   const previewOptions = {
