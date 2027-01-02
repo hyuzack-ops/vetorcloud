@@ -2,7 +2,8 @@
  * VetorCloud — js/ui/render.js
  * Atualiza o DOM existente a partir do estado da aplicação (schema v7+).
  * Alinhado a index.html (Onboarding + 5 abas + Avatar em 2 níveis + Loja em 2 níveis +
- * Acessórios combináveis + Meta da semana + Categorias automáticas + Títulos + Modal em tópicos).
+ * Acessórios combináveis + Meta da semana + Categorias automáticas + Títulos +
+ * Modal em tópicos + Estante de livros 2027 clicável com galeria de capas e resenhas).
  */
 
 import { createLayerPreviewSvg, renderAvatar } from './avatar.js';
@@ -157,6 +158,21 @@ function createCloseIcon() {
     'aria-hidden': 'true',
   });
   svg.appendChild(createSvgElement('path', { d: 'M4 4l8 8M12 4l-8 8' }));
+  return svg;
+}
+
+function createReviewLinesIcon() {
+  const svg = createSvgElement('svg', {
+    viewBox: '0 0 16 16',
+    width: 14,
+    height: 14,
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': 1.7,
+    'stroke-linecap': 'round',
+    'aria-hidden': 'true',
+  });
+  svg.appendChild(createSvgElement('path', { d: 'M2.5 4h11M2.5 8h11M2.5 12h7' }));
   return svg;
 }
 
@@ -324,6 +340,25 @@ function formatDateLabel(dateKey) {
     month: 'long',
   });
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+function formatShortBrDate(dateKey) {
+  if (!dateKey || typeof dateKey !== 'string') return '';
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return '';
+  const [year, month, day] = parts;
+  const localDate = new Date(year, month - 1, day, 12, 0, 0);
+  return localDate.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatBookRating(rating) {
+  const num = Number(rating);
+  if (!Number.isFinite(num)) return '8/10';
+  return `${String(num).replace('.', ',')}/10`;
 }
 
 function createBadge(className, text, isPixelMicro = false) {
@@ -692,6 +727,26 @@ function renderStatusPanel(state, todayKey) {
   }
 }
 
+function markBookshelfInteractive(mountEl, isUnlocked) {
+  if (!mountEl) return;
+  const shelfGroup = mountEl.querySelector('[data-room-layer="bookshelf"]');
+  if (!shelfGroup) return;
+
+  if (isUnlocked) {
+    shelfGroup.style.cursor = 'pointer';
+    shelfGroup.setAttribute('role', 'button');
+    shelfGroup.setAttribute('tabindex', '0');
+    shelfGroup.setAttribute('aria-label', 'Abrir estante de livros lidos em 2027');
+    shelfGroup.setAttribute('data-open-bookshelf', 'true');
+  } else {
+    shelfGroup.style.cursor = '';
+    shelfGroup.removeAttribute('role');
+    shelfGroup.removeAttribute('tabindex');
+    shelfGroup.removeAttribute('aria-label');
+    shelfGroup.removeAttribute('data-open-bookshelf');
+  }
+}
+
 function renderAvatarsAndRoomScenes(state) {
   const avatarSignature = JSON.stringify(state.inventory.equipped);
   if (avatarSignature !== lastAvatarSignature) {
@@ -704,9 +759,11 @@ function renderAvatarsAndRoomScenes(state) {
     }
   }
 
+  const bookshelfUnlocked = Boolean(state.inventory?.bookshelfUnlocked);
   const roomSceneSignature = JSON.stringify({
     room: state.inventory.room,
     equipped: state.inventory.equipped,
+    bookshelfUnlocked,
   });
   if (roomSceneSignature !== lastRoomSceneSignature) {
     const todayMount = document.getElementById('avatar-today-mount');
@@ -716,11 +773,13 @@ function renderAvatarsAndRoomScenes(state) {
       renderRoom(todayMount, state.inventory.room, state.inventory.equipped, {
         ariaLabel: 'Seu quarto e avatar em pixel art',
       });
+      markBookshelfInteractive(todayMount, bookshelfUnlocked);
     }
     if (roomMount) {
       renderRoom(roomMount, state.inventory.room, state.inventory.equipped, {
         ariaLabel: 'Prévia em destaque do seu quarto',
       });
+      markBookshelfInteractive(roomMount, bookshelfUnlocked);
     }
 
     if (todayMount && roomMount) {
@@ -1220,6 +1279,22 @@ function renderRoomSection(state) {
     roomSheet: room.roomSheet || 'sheet-blue',
   };
 
+  const bookshelfUnlocked = Boolean(state.inventory?.bookshelfUnlocked);
+  const booksCount = Array.isArray(state.inventory?.books2027)
+    ? state.inventory.books2027.length
+    : 0;
+  const shelfTitleEl = document.getElementById('bookshelf-slot-title');
+  const shelfDescEl = document.getElementById('bookshelf-slot-desc');
+  if (shelfTitleEl && shelfDescEl) {
+    if (bookshelfUnlocked) {
+      shelfTitleEl.textContent = `Estante de 2027 · ${booksCount} ${booksCount === 1 ? 'livro' : 'livros'}`;
+      shelfDescEl.textContent = 'Clique direto na estante no quarto para abrir e registrar suas leituras.';
+    } else {
+      shelfTitleEl.textContent = 'Estante de leitura · Em breve';
+      shelfDescEl.textContent = 'Sua estante no canto direito vai guardar os livros que você ler.';
+    }
+  }
+
   const summaryEl = document.getElementById('room-equipped-summary');
   if (summaryEl) {
     const frag = document.createDocumentFragment();
@@ -1315,7 +1390,7 @@ function renderRoomSection(state) {
       const empty = document.createElement('p');
       empty.className = 'empty-state';
       empty.textContent =
-        'Você ainda não tem pelúcias. Compre Pikachu de Garchomp, Gengar ou Pimenta na Loja!';
+        'Você ainda não tem pelúcias. Compre Pikachu de Garchomp, Gengar, Pimenta ou Sylveon na Loja!';
       frag.appendChild(empty);
     } else {
       for (const item of ownedPlushies) {
@@ -1877,6 +1952,333 @@ export function renderRewardModal(modalData, state = null) {
   }
 
   backdrop.hidden = false;
+}
+
+/* ==========================================================================
+   ESTANTE DE LIVROS 2027 (LETTERBOXD + GALERIA DE CAPAS + POP-UP DE DETALHES)
+   ========================================================================== */
+
+function createBookFallbackNode(book) {
+  const wrap = document.createElement('div');
+  wrap.className = 'book-card-fallback';
+
+  const t = document.createElement('span');
+  t.className = 'book-card-fallback-title';
+  t.textContent = book.title || 'Sem título';
+
+  const a = document.createElement('span');
+  a.className = 'book-card-fallback-author';
+  a.textContent = book.author || '';
+
+  wrap.append(t, a);
+  return wrap;
+}
+
+function populateBookPoster(containerEl, book) {
+  containerEl.replaceChildren();
+  if (!book?.coverUrl) {
+    containerEl.appendChild(createBookFallbackNode(book || {}));
+    return;
+  }
+
+  const img = document.createElement('img');
+  img.src = book.coverUrl;
+  img.alt = `Capa de ${book.title}`;
+  img.loading = 'lazy';
+
+  const replaceWithFallback = () => {
+    containerEl.replaceChildren(createBookFallbackNode(book));
+  };
+
+  img.addEventListener('error', replaceWithFallback);
+  img.addEventListener('load', () => {
+    // Open Library retorna GIF 1x1 quando o ID/ISBN não tem capa real
+    if (img.naturalWidth <= 2 || img.naturalHeight <= 2) {
+      replaceWithFallback();
+    }
+  });
+
+  containerEl.appendChild(img);
+}
+
+function applyFeedbackElement(feedbackEl, feedback) {
+  if (!feedbackEl) return;
+  if (feedback && feedback.message) {
+    feedbackEl.hidden = false;
+    feedbackEl.textContent = feedback.message;
+    feedbackEl.classList.remove('is-success', 'is-error');
+    if (feedback.type === 'success') feedbackEl.classList.add('is-success');
+    if (feedback.type === 'error') feedbackEl.classList.add('is-error');
+  } else {
+    feedbackEl.hidden = true;
+    feedbackEl.textContent = '';
+    feedbackEl.classList.remove('is-success', 'is-error');
+  }
+}
+
+function renderCoverOptionsList(optionsEl, coverCandidates, selectedCoverUrl, datasetKey) {
+  if (!optionsEl) return;
+
+  const list = Array.isArray(coverCandidates) ? [...coverCandidates] : [];
+  const hasSelectedInList =
+    selectedCoverUrl && list.some((c) => c.coverUrl === selectedCoverUrl);
+
+  if (selectedCoverUrl && !hasSelectedInList) {
+    list.unshift({
+      coverUrl: selectedCoverUrl,
+      title: 'Capa atual',
+      year: '',
+      source: selectedCoverUrl.startsWith('data:image/') ? 'Sua foto' : 'Atual',
+    });
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const candidate of list) {
+    const isSelected = candidate.coverUrl === selectedCoverUrl;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = isSelected
+      ? 'bookshelf-cover-option is-selected'
+      : 'bookshelf-cover-option';
+    btn.dataset[datasetKey] = candidate.coverUrl;
+    btn.dataset.bookYearChoice = candidate.year ? String(candidate.year) : '';
+    btn.title = `${candidate.title || 'Capa'}${candidate.year ? ` (${candidate.year})` : ''}${candidate.source ? ` · ${candidate.source}` : ''}`;
+    btn.setAttribute('aria-pressed', String(isSelected));
+
+    const img = document.createElement('img');
+    img.src = candidate.coverUrl;
+    img.alt = candidate.title || 'Opção de capa';
+    img.loading = 'lazy';
+
+    img.addEventListener('error', () => {
+      btn.remove();
+    });
+    img.addEventListener('load', () => {
+      if (img.naturalWidth <= 2 || img.naturalHeight <= 2) {
+        btn.remove();
+      }
+    });
+
+    btn.appendChild(img);
+
+    const tagText = candidate.source || candidate.year || '';
+    if (tagText) {
+      const tag = document.createElement('span');
+      tag.className = 'bookshelf-cover-tag';
+      tag.textContent = tagText;
+      btn.appendChild(tag);
+    }
+
+    frag.appendChild(btn);
+  }
+
+  optionsEl.replaceChildren(frag);
+}
+
+export function renderBookshelfModal({
+  isOpen = false,
+  books = [],
+  isFormOpen = false,
+  coverCandidates = [],
+  selectedCoverUrl = '',
+  feedback = null,
+  isSearching = false,
+} = {}) {
+  const backdrop = document.getElementById('bookshelf-modal');
+  if (!backdrop) return;
+
+  backdrop.hidden = !isOpen;
+  if (!isOpen) return;
+
+  const list = Array.isArray(books) ? books : [];
+
+  const countBadgeEl = document.getElementById('bookshelf-count-badge');
+  if (countBadgeEl) {
+    countBadgeEl.textContent =
+      list.length === 1 ? '1 LIVRO' : `${list.length} LIVROS`;
+  }
+
+  const formBoxEl = document.getElementById('bookshelf-form-box');
+  if (formBoxEl) {
+    formBoxEl.hidden = !isFormOpen;
+  }
+
+  const toggleBtnEl = document.getElementById('bookshelf-toggle-form-btn');
+  if (toggleBtnEl) {
+    toggleBtnEl.textContent = isFormOpen ? 'Fechar formulário' : '+ Novo livro';
+    toggleBtnEl.className = isFormOpen ? 'btn btn--sm' : 'btn btn--primary btn--sm';
+  }
+
+  applyFeedbackElement(document.getElementById('bookshelf-feedback'), feedback);
+
+  const coverLabelEl = document.getElementById('bookshelf-cover-label');
+  if (coverLabelEl) {
+    if (isSearching) {
+      coverLabelEl.textContent = 'Procurando várias capas e edições...';
+    } else if (coverCandidates.length > 0) {
+      coverLabelEl.textContent = `Capas disponíveis (${coverCandidates.length}) — clique para trocar`;
+    } else if (selectedCoverUrl && selectedCoverUrl.startsWith('data:image/')) {
+      coverLabelEl.textContent = 'Foto do dispositivo selecionada';
+    } else {
+      coverLabelEl.textContent = 'Digite o livro e autor ou envie uma foto do dispositivo';
+    }
+  }
+
+  const clearCoverBtn = document.getElementById('bookshelf-clear-cover-btn');
+  if (clearCoverBtn) {
+    clearCoverBtn.hidden = !selectedCoverUrl;
+  }
+
+  renderCoverOptionsList(
+    document.getElementById('bookshelf-cover-options'),
+    coverCandidates,
+    selectedCoverUrl,
+    'bookCoverChoice',
+  );
+
+  const gridEl = document.getElementById('bookshelf-grid');
+  const emptyEl = document.getElementById('bookshelf-empty');
+  if (!gridEl) return;
+
+  const frag = document.createDocumentFragment();
+
+  for (const book of list) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'book-card';
+    card.dataset.openBookDetail = book.id;
+    card.setAttribute('aria-label', `Ver detalhes de ${book.title}`);
+
+    const poster = document.createElement('div');
+    poster.className = 'book-card-poster';
+    populateBookPoster(poster, book);
+
+    if (book.isReread) {
+      const rereadPill = document.createElement('span');
+      rereadPill.className = 'book-card-reread-pill';
+      rereadPill.textContent = 'Releitura';
+      poster.appendChild(rereadPill);
+    }
+
+    const titleEl = document.createElement('p');
+    titleEl.className = 'book-card-title';
+    titleEl.textContent = book.title;
+    titleEl.title = book.title;
+
+    const metaText = `${book.author}${book.year ? ` · ${book.year}` : ''}`;
+    const metaEl = document.createElement('p');
+    metaEl.className = 'book-card-meta';
+    metaEl.textContent = metaText;
+    metaEl.title = metaText;
+
+    const footerEl = document.createElement('div');
+    footerEl.className = 'book-card-footer';
+    footerEl.appendChild(createBadge('badge--reward', formatBookRating(book.rating), true));
+
+    if (book.review) {
+      const iconsWrap = document.createElement('span');
+      iconsWrap.className = 'book-card-icons';
+      iconsWrap.title = 'Possui resenha';
+      iconsWrap.appendChild(createReviewLinesIcon());
+      footerEl.appendChild(iconsWrap);
+    }
+
+    card.append(poster, titleEl, metaEl, footerEl);
+    frag.appendChild(card);
+  }
+
+  gridEl.replaceChildren(frag);
+  if (emptyEl) {
+    emptyEl.hidden = list.length > 0;
+  }
+}
+
+export function renderBookDetailModal({
+  isOpen = false,
+  book = null,
+  isEditing = false,
+  coverCandidates = [],
+  selectedCoverUrl = '',
+  feedback = null,
+} = {}) {
+  const backdrop = document.getElementById('book-detail-modal');
+  if (!backdrop) return;
+
+  if (!isOpen || !book) {
+    backdrop.hidden = true;
+    return;
+  }
+
+  backdrop.hidden = false;
+
+  const eyebrowEl = document.getElementById('book-detail-eyebrow');
+  if (eyebrowEl) {
+    eyebrowEl.textContent = isEditing ? 'EDITAR LEITURA' : 'LEITURA DE 2027';
+  }
+
+  const viewWrap = document.getElementById('book-detail-view-wrap');
+  const editForm = document.getElementById('book-detail-edit-form');
+  if (viewWrap) viewWrap.hidden = isEditing;
+  if (editForm) editForm.hidden = !isEditing;
+
+  if (!isEditing) {
+    const posterEl = document.getElementById('book-detail-poster');
+    if (posterEl) populateBookPoster(posterEl, book);
+
+    const titleEl = document.getElementById('book-detail-title');
+    if (titleEl) titleEl.textContent = book.title;
+
+    const authorEl = document.getElementById('book-detail-author');
+    if (authorEl) {
+      authorEl.textContent = book.year
+        ? `${book.author} · ${book.year}`
+        : book.author;
+    }
+
+    const badgesEl = document.getElementById('book-detail-badges');
+    if (badgesEl) {
+      const frag = document.createDocumentFragment();
+      frag.appendChild(createBadge('badge--reward', formatBookRating(book.rating), true));
+
+      if (book.readDate) {
+        frag.appendChild(
+          createBadge('badge--done', `Lido em ${formatShortBrDate(book.readDate)}`),
+        );
+      }
+
+      if (book.isReread) {
+        frag.appendChild(createBadge('badge--weekly', 'Releitura'));
+      }
+
+      badgesEl.replaceChildren(frag);
+    }
+
+    const reviewEl = document.getElementById('book-detail-review-text');
+    if (reviewEl) {
+      if (book.review) {
+        reviewEl.textContent = book.review;
+        reviewEl.classList.remove('is-empty');
+      } else {
+        reviewEl.textContent =
+          'Nenhuma resenha escrita ainda. Clique em "Editar / Trocar capa" para registrar o que achou.';
+        reviewEl.classList.add('is-empty');
+      }
+    }
+  } else {
+    applyFeedbackElement(document.getElementById('edit-book-feedback'), feedback);
+
+    const clearEditCoverBtn = document.getElementById('edit-book-clear-cover-btn');
+    if (clearEditCoverBtn) {
+      clearEditCoverBtn.disabled = !selectedCoverUrl;
+    }
+
+    renderCoverOptionsList(
+      document.getElementById('edit-book-cover-options'),
+      coverCandidates,
+      selectedCoverUrl,
+      'editBookCoverChoice',
+    );
+  }
 }
 
 function renderFooterStatus({ notice = null, saveOk = true } = {}) {

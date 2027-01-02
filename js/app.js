@@ -2,10 +2,11 @@
  * VetorCloud — js/app.js
  * Ponto de entrada ES Module (schema v7+): liga Onboarding (com Não binário),
  * 5 abas (incluindo Quarto), Avatar em 2 níveis, Loja em 2 níveis, acessórios combináveis,
- * Meta da semana, detecção automática de categorias, códigos promocionais (inclui dev-tudo),
+ * Meta da semana, detecção automática de categorias, códigos promocionais (inclui leleca e dev-tudo),
  * poções de XP, mascotes, pelúcias, adesivos, pegadinha do Xbox One,
  * sistema de níveis (LV 1 ao 50), títulos desbloqueáveis, fila de pop-ups,
- * exportação PNG de alta qualidade, pop-up de novidades em tópicos e reset.
+ * exportação PNG de alta qualidade, pop-up de novidades em tópicos,
+ * estante clicável de livros 2027 (multi-capas + upload local + resenha + detalhes/edição) e reset.
  */
 
 import { loadState, resetState, saveState } from './storage.js';
@@ -33,7 +34,13 @@ import {
   toggleRoomCollectionItem,
 } from './logic/economy.js';
 import { getLocalDateKey, syncStreakState } from './logic/streak.js';
-import { renderApp, renderOnboarding, renderRewardModal } from './ui/render.js';
+import {
+  renderApp,
+  renderBookDetailModal,
+  renderBookshelfModal,
+  renderOnboarding,
+  renderRewardModal,
+} from './ui/render.js';
 
 const APP_VERSION = '0.3.0-beta';
 const SEEN_VERSION_STORAGE_KEY = 'vetorcloud_seen_version_v1';
@@ -46,7 +53,8 @@ const CHANGELOG_MODAL = Object.freeze({
     'Opção Não binário na criação de personagem e no perfil',
     'Camisa listrada P&B na Loja',
     'Novo mascote: Pantera (gato preto)',
-    'Nova pelúcia de Pimenta para o Quarto',
+    'Nova pelúcia de Pimenta e Sylveon para o Quarto',
+    'Varinha de Delphox, Diário e Notebook',
     'Cabelo de oncinha corrigido',
   ],
   previews: [{ kind: 'level', label: APP_VERSION }],
@@ -59,6 +67,12 @@ const AVATAR_BASE_LAYERS = new Set([
   'hairStyle',
   'hairColor',
   'bangs',
+]);
+
+const PT_STOPWORDS = new Set([
+  'a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na',
+  'nos', 'nas', 'um', 'uma', 'uns', 'umas', 'para', 'por', 'com', 'sem', 'que',
+  'seu', 'sua', 'seus', 'suas', 'ao', 'aos', 'the', 'of', 'and', 'in', 'to',
 ]);
 
 function normalizeGender(value) {
@@ -89,6 +103,25 @@ let saveOk = true;
 let notice = null;
 let noticeTimer = null;
 const recentlyAddedIds = new Set();
+
+// Estado do pop-up 1: Estante de livros 2027
+let bookshelfOpen = false;
+let bookshelfFormOpen = false;
+let bookshelfCoverCandidates = [];
+let bookshelfSelectedCoverUrl = '';
+let bookshelfUserClearedCover = false;
+let bookshelfDetectedYear = '';
+let bookshelfFeedback = null;
+let bookshelfIsSearching = false;
+let bookshelfSearchToken = 0;
+
+// Estado do pop-up 2: Detalhes / Resenha / Edição do livro
+let activeBookDetailId = null;
+let bookDetailEditing = false;
+let editBookCoverCandidates = [];
+let editBookSelectedCoverUrl = '';
+let editBookFeedback = null;
+let editBookSearchToken = 0;
 
 function isOnboardingActive() {
   return !state.profile.onboardingCompleted;
@@ -130,6 +163,629 @@ function checkChangelogOnLaunch() {
   } catch {
     // Ignora bloqueio de storage
   }
+}
+
+/* ==========================================================================
+   ESTANTE DE LIVROS 2027 — MOTOR MULTI-CAPAS + UPLOAD LOCAL + DETALHES/EDIÇÃO
+   ========================================================================== */
+
+function getBooks2027() {
+  if (!state.inventory || !Array.isArray(state.inventory.books2027)) {
+    return [];
+  }
+  return state.inventory.books2027;
+}
+
+function getBookById(bookId) {
+  if (!bookId) return null;
+  return getBooks2027().find((b) => b.id === bookId) || null;
+}
+
+function stripDiacritics(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function cleanQueryText(text) {
+  return String(text || '')
+    .replace(/[.,;:!?'"()[\]{}/\\|–—-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function compactInitials(text) {
+  return String(text || '')
+    .replace(/\b([a-zA-Z])\.\s*([a-zA-Z])\./g, '$1$2')
+    .replace(/\b([a-zA-Z])\./g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractCoreKeywords(title) {
+  const words = cleanQueryText(stripDiacritics(title))
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !PT_STOPWORDS.has(w.toLowerCase()));
+  const unique = [...new Set(words)];
+  // Para títulos gigantes, pega as 4 palavras mais distintas/longas
+  return unique
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 4)
+    .join(' ');
+}
+
+function extractAuthorSurname(author) {
+  const parts = cleanQueryText(author).split(/\s+/).filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : '';
+}
+
+function upgradeGoogleCoverUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let url = rawUrl.trim().replace(/^http:\/\//i, 'https://');
+  url = url.replace(/&edge=curl/gi, '');
+  if (url.includes('zoom=5')) {
+    url = url.replace('zoom=5', 'zoom=1');
+  }
+  return url;
+}
+
+function scoreBookMatch(candTitle, candAuthors, targetTitle, targetAuthor) {
+  const normCandTitle = cleanQueryText(stripDiacritics(candTitle)).toLowerCase();
+  const normTargetTitle = cleanQueryText(stripDiacritics(targetTitle)).toLowerCase();
+  const normTargetCompact = cleanQueryText(stripDiacritics(compactInitials(targetTitle))).toLowerCase();
+  const normCandAuthors = cleanQueryText(stripDiacritics(candAuthors)).toLowerCase();
+  const normTargetAuthor = cleanQueryText(stripDiacritics(targetAuthor)).toLowerCase();
+  const surname = extractAuthorSurname(normTargetAuthor);
+
+  let score = 0;
+
+  if (normCandTitle && normTargetTitle) {
+    if (normCandTitle === normTargetTitle || normCandTitle === normTargetCompact) {
+      score += 80;
+    } else if (
+      normCandTitle.includes(normTargetTitle) ||
+      normTargetTitle.includes(normCandTitle)
+    ) {
+      score += 45;
+    } else {
+      const targetWords = normTargetTitle.split(' ').filter((w) => w.length >= 2);
+      let hits = 0;
+      for (const word of targetWords) {
+        if (normCandTitle.includes(word)) hits += 1;
+      }
+      if (targetWords.length > 0) {
+        score += Math.round((hits / targetWords.length) * 35);
+      }
+    }
+  }
+
+  if (normTargetAuthor && normCandAuthors) {
+    if (normCandAuthors.includes(normTargetAuthor)) {
+      score += 50;
+    } else if (surname && surname.length >= 3 && normCandAuthors.includes(surname)) {
+      score += 35;
+    }
+  }
+
+  return score;
+}
+
+async function fetchJsonSafe(url, timeoutMs = 7000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function queryOpenLibrary(title, author) {
+  const cleanT = cleanQueryText(title);
+  const compactT = cleanQueryText(compactInitials(title));
+  const asciiT = cleanQueryText(stripDiacritics(compactT));
+  const cleanA = cleanQueryText(author);
+  const surname = extractAuthorSurname(author);
+  const coreWords = extractCoreKeywords(title);
+
+  const urls = [];
+  if (cleanT && cleanA) {
+    urls.push(
+      `https://openlibrary.org/search.json?title=${encodeURIComponent(cleanT)}&author=${encodeURIComponent(cleanA)}&limit=10`,
+    );
+  }
+  if (compactT && compactT.toLowerCase() !== cleanT.toLowerCase()) {
+    urls.push(
+      `https://openlibrary.org/search.json?title=${encodeURIComponent(compactT)}&author=${encodeURIComponent(surname || cleanA)}&limit=10`,
+    );
+  }
+  const generalQ = cleanA ? `${asciiT || cleanT} ${cleanA}` : asciiT || cleanT;
+  urls.push(`https://openlibrary.org/search.json?q=${encodeURIComponent(generalQ)}&limit=10`);
+
+  if (title.length > 35 && coreWords) {
+    urls.push(
+      `https://openlibrary.org/search.json?q=${encodeURIComponent(`${coreWords} ${surname}`.trim())}&limit=10`,
+    );
+  }
+
+  const results = await Promise.all(urls.map((u) => fetchJsonSafe(u)));
+  const docMap = new Map();
+
+  for (const data of results) {
+    const docs = Array.isArray(data?.docs) ? data.docs : [];
+    for (const doc of docs) {
+      const key = doc?.key || `${doc?.title || ''}-${doc?.cover_i || ''}`;
+      if (!docMap.has(key)) {
+        docMap.set(key, doc);
+      }
+    }
+  }
+
+  const ranked = [...docMap.values()]
+    .map((doc) => {
+      const authorStr = Array.isArray(doc.author_name) ? doc.author_name.join(' ') : '';
+      const matchScore = scoreBookMatch(doc.title || '', authorStr, title, author);
+      const popularityBoost = Math.min(35, Math.log2((Number(doc.edition_count) || 1) + 1) * 5);
+      return { doc, totalScore: matchScore + popularityBoost, matchScore };
+    })
+    .filter((entry) => entry.matchScore >= 20 || !author)
+    .sort((a, b) => b.totalScore - a.totalScore);
+
+  const covers = [];
+  let detectedYear = '';
+
+  for (const { doc, totalScore } of ranked.slice(0, 6)) {
+    const year = doc?.first_publish_year ? String(doc.first_publish_year) : '';
+    if (!detectedYear && year) detectedYear = year;
+
+    if (doc?.cover_i) {
+      covers.push({
+        coverUrl: `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`,
+        title: doc.title || title,
+        year,
+        source: year || 'Open Library',
+        priority: totalScore + 30,
+      });
+    }
+  }
+
+  // Busca edições extras das 2 melhores obras na Open Library para trazer capas alternativas
+  const workKeys = ranked
+    .map((entry) => entry.doc?.key)
+    .filter((k) => typeof k === 'string' && k.startsWith('/works/'))
+    .slice(0, 2);
+
+  if (workKeys.length > 0) {
+    const editionPages = await Promise.all(
+      workKeys.map((wk) =>
+        fetchJsonSafe(`https://openlibrary.org${wk}/editions.json?limit=24`),
+      ),
+    );
+
+    const seenCoverIds = new Set();
+    for (const page of editionPages) {
+      const entries = Array.isArray(page?.entries) ? page.entries : [];
+      for (const ed of entries) {
+        const coverIds = Array.isArray(ed?.covers)
+          ? ed.covers.filter((id) => Number.isFinite(Number(id)) && Number(id) > 0)
+          : [];
+        if (coverIds.length === 0) continue;
+
+        const cid = coverIds[0];
+        if (seenCoverIds.has(cid)) continue;
+        seenCoverIds.add(cid);
+
+        const isPt =
+          Array.isArray(ed?.languages) &&
+          ed.languages.some((l) => String(l?.key || '').includes('/por'));
+        const pubYearMatch = String(ed?.publish_date || '').match(/\b(1\d{3}|20\d{2})\b/);
+        const edYear = pubYearMatch ? pubYearMatch[1] : '';
+
+        covers.push({
+          coverUrl: `https://covers.openlibrary.org/b/id/${cid}-L.jpg`,
+          title: ed?.title || title,
+          year: edYear || detectedYear,
+          source: isPt ? 'Edição BR/PT' : edYear || 'Edição',
+          priority: isPt ? 92 : 65,
+        });
+      }
+    }
+  }
+
+  return { covers, year: detectedYear };
+}
+
+async function queryGoogleBooks(title, author) {
+  const cleanT = cleanQueryText(title);
+  const compactT = cleanQueryText(compactInitials(title));
+  const cleanA = cleanQueryText(author);
+  const surname = extractAuthorSurname(author);
+  const coreWords = extractCoreKeywords(title);
+
+  const queries = [];
+  if (cleanT && cleanA) {
+    queries.push(`intitle:"${cleanT}" inauthor:"${surname || cleanA}"`);
+    queries.push(`${cleanT} ${cleanA}`);
+  } else if (cleanT) {
+    queries.push(cleanT);
+  }
+
+  if (compactT && compactT.toLowerCase() !== cleanT.toLowerCase()) {
+    queries.push(`${compactT} ${surname || cleanA}`.trim());
+  }
+
+  if (title.length > 35 && coreWords) {
+    queries.push(`${coreWords} ${surname}`.trim());
+  }
+
+  const uniqueQueries = [...new Set(queries.filter(Boolean))].slice(0, 3);
+  const responses = await Promise.all(
+    uniqueQueries.map((q) =>
+      fetchJsonSafe(
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12&printType=books`,
+      ),
+    ),
+  );
+
+  const covers = [];
+  let detectedYear = '';
+
+  for (const data of responses) {
+    const items = Array.isArray(data?.items) ? data.items : [];
+    for (const item of items) {
+      const info = item?.volumeInfo || {};
+      const infoTitle = info.title || '';
+      const infoAuthors = Array.isArray(info.authors) ? info.authors.join(' ') : '';
+      const matchScore = scoreBookMatch(infoTitle, infoAuthors, title, author);
+
+      if (matchScore < 20 && author) continue;
+
+      const yearMatch = String(info.publishedDate || '').match(/\b(1\d{3}|20\d{2})\b/);
+      const year = yearMatch ? yearMatch[1] : '';
+      if (!detectedYear && year) detectedYear = year;
+
+      const rawThumb =
+        info.imageLinks?.medium ||
+        info.imageLinks?.large ||
+        info.imageLinks?.thumbnail ||
+        info.imageLinks?.smallThumbnail;
+
+      if (!rawThumb) continue;
+
+      const isPt = String(info.language || '').toLowerCase().startsWith('pt');
+      const coverUrl = upgradeGoogleCoverUrl(rawThumb);
+
+      covers.push({
+        coverUrl,
+        title: infoTitle || title,
+        year,
+        source: isPt ? 'Google BR' : year || 'Google Books',
+        priority: matchScore + (isPt ? 22 : 8),
+      });
+    }
+  }
+
+  return { covers, year: detectedYear };
+}
+
+async function searchBookCovers(title, author) {
+  const cleanTitle = String(title || '').trim();
+  const cleanAuthor = String(author || '').trim();
+  if (!cleanTitle) return { candidates: [], year: '' };
+
+  const [olRes, gbRes] = await Promise.allSettled([
+    queryOpenLibrary(cleanTitle, cleanAuthor),
+    queryGoogleBooks(cleanTitle, cleanAuthor),
+  ]);
+
+  const olData = olRes.status === 'fulfilled' ? olRes.value : { covers: [], year: '' };
+  const gbData = gbRes.status === 'fulfilled' ? gbRes.value : { covers: [], year: '' };
+
+  const combined = [...olData.covers, ...gbData.covers].sort(
+    (a, b) => (b.priority || 0) - (a.priority || 0),
+  );
+
+  const deduped = [];
+  const seenUrls = new Set();
+
+  for (const item of combined) {
+    if (!item.coverUrl || seenUrls.has(item.coverUrl)) continue;
+    seenUrls.add(item.coverUrl);
+    deduped.push({
+      coverUrl: item.coverUrl,
+      title: item.title || cleanTitle,
+      year: item.year || '',
+      source: item.source || '',
+    });
+    if (deduped.length >= 16) break;
+  }
+
+  const detectedYear = olData.year || gbData.year || deduped[0]?.year || '';
+  return { candidates: deduped, year: detectedYear };
+}
+
+function readAndCompressCoverFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type?.startsWith('image/')) {
+      reject(new Error('Selecione um arquivo de imagem válido.'));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de imagem não suportado.'));
+      img.onload = () => {
+        const maxW = 360;
+        const maxH = 540;
+        const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+        const width = Math.max(1, Math.round(img.width * ratio));
+        const height = Math.max(1, Math.round(img.height * ratio));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Erro ao preparar a imagem.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        resolve(dataUrl);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function syncBookshelfModal() {
+  renderBookshelfModal({
+    isOpen: bookshelfOpen,
+    books: getBooks2027(),
+    isFormOpen: bookshelfFormOpen,
+    coverCandidates: bookshelfCoverCandidates,
+    selectedCoverUrl: bookshelfSelectedCoverUrl,
+    feedback: bookshelfFeedback,
+    isSearching: bookshelfIsSearching,
+  });
+}
+
+function syncBookDetailModal() {
+  const book = getBookById(activeBookDetailId);
+  if (!book && activeBookDetailId) {
+    activeBookDetailId = null;
+    bookDetailEditing = false;
+  }
+
+  renderBookDetailModal({
+    isOpen: Boolean(activeBookDetailId && book),
+    book,
+    isEditing: bookDetailEditing,
+    coverCandidates: editBookCoverCandidates,
+    selectedCoverUrl: editBookSelectedCoverUrl,
+    feedback: editBookFeedback,
+  });
+}
+
+function resetNewBookFormFields() {
+  const titleInput = document.getElementById('book-title-input');
+  const authorInput = document.getElementById('book-author-input');
+  const yearInput = document.getElementById('book-year-input');
+  const ratingInput = document.getElementById('book-rating-input');
+  const readDateInput = document.getElementById('book-read-date-input');
+  const rereadInput = document.getElementById('book-reread-input');
+  const reviewInput = document.getElementById('book-review-input');
+  const fileInput = document.getElementById('book-cover-file-input');
+
+  if (titleInput instanceof HTMLInputElement) titleInput.value = '';
+  if (authorInput instanceof HTMLInputElement) authorInput.value = '';
+  if (yearInput instanceof HTMLInputElement) yearInput.value = '';
+  if (ratingInput instanceof HTMLInputElement) ratingInput.value = '8';
+  if (readDateInput instanceof HTMLInputElement) readDateInput.value = '';
+  if (rereadInput instanceof HTMLInputElement) rereadInput.checked = false;
+  if (reviewInput instanceof HTMLTextAreaElement) reviewInput.value = '';
+  if (fileInput instanceof HTMLInputElement) fileInput.value = '';
+
+  bookshelfCoverCandidates = [];
+  bookshelfSelectedCoverUrl = '';
+  bookshelfUserClearedCover = false;
+  bookshelfDetectedYear = '';
+  bookshelfIsSearching = false;
+}
+
+function openBookshelfModal() {
+  if (!state.inventory?.bookshelfUnlocked) {
+    showNotice('A estante clicável ainda está bloqueada.', 3000);
+    updateUI();
+    return;
+  }
+  bookshelfOpen = true;
+  bookshelfFeedback = null;
+  // Se a estante ainda estiver vazia, já abre o formulário pronto pra adicionar
+  if (getBooks2027().length === 0) {
+    bookshelfFormOpen = true;
+  }
+  syncBookshelfModal();
+  if (bookshelfFormOpen) {
+    const titleInput = document.getElementById('book-title-input');
+    if (titleInput) titleInput.focus();
+  }
+}
+
+function closeBookshelfModal() {
+  bookshelfOpen = false;
+  activeBookDetailId = null;
+  bookDetailEditing = false;
+  syncBookDetailModal();
+  syncBookshelfModal();
+}
+
+function openBookDetailModal(bookId) {
+  const book = getBookById(bookId);
+  if (!book) return;
+
+  activeBookDetailId = book.id;
+  bookDetailEditing = false;
+  editBookCoverCandidates = [];
+  editBookSelectedCoverUrl = book.coverUrl || '';
+  editBookFeedback = null;
+  syncBookDetailModal();
+}
+
+function closeBookDetailModal() {
+  activeBookDetailId = null;
+  bookDetailEditing = false;
+  editBookCoverCandidates = [];
+  editBookSelectedCoverUrl = '';
+  editBookFeedback = null;
+  syncBookDetailModal();
+}
+
+function enterBookEditMode() {
+  const book = getBookById(activeBookDetailId);
+  if (!book) return;
+
+  bookDetailEditing = true;
+  editBookSelectedCoverUrl = book.coverUrl || '';
+  editBookCoverCandidates = [];
+  editBookFeedback = null;
+
+  const titleEl = document.getElementById('edit-book-title-input');
+  const authorEl = document.getElementById('edit-book-author-input');
+  const yearEl = document.getElementById('edit-book-year-input');
+  const ratingEl = document.getElementById('edit-book-rating-input');
+  const readDateEl = document.getElementById('edit-book-read-date-input');
+  const rereadEl = document.getElementById('edit-book-reread-input');
+  const reviewEl = document.getElementById('edit-book-review-input');
+  const fileEl = document.getElementById('edit-book-cover-file-input');
+
+  if (titleEl instanceof HTMLInputElement) titleEl.value = book.title || '';
+  if (authorEl instanceof HTMLInputElement) authorEl.value = book.author || '';
+  if (yearEl instanceof HTMLInputElement) yearEl.value = book.year || '';
+  if (ratingEl instanceof HTMLInputElement) ratingEl.value = String(book.rating ?? 8);
+  if (readDateEl instanceof HTMLInputElement) readDateEl.value = book.readDate || '';
+  if (rereadEl instanceof HTMLInputElement) rereadEl.checked = Boolean(book.isReread);
+  if (reviewEl instanceof HTMLTextAreaElement) reviewEl.value = book.review || '';
+  if (fileEl instanceof HTMLInputElement) fileEl.value = '';
+
+  syncBookDetailModal();
+  triggerEditBookCoverSearch({ silentIfEmpty: true });
+}
+
+async function triggerBookCoverSearch({ silentIfEmpty = false } = {}) {
+  const titleInput = document.getElementById('book-title-input');
+  const authorInput = document.getElementById('book-author-input');
+  const yearInput = document.getElementById('book-year-input');
+
+  const title = titleInput instanceof HTMLInputElement ? titleInput.value.trim() : '';
+  const author = authorInput instanceof HTMLInputElement ? authorInput.value.trim() : '';
+
+  if (!title) {
+    if (!silentIfEmpty) {
+      bookshelfFeedback = {
+        type: 'error',
+        message: 'Digite o nome do livro para buscar capas.',
+      };
+      syncBookshelfModal();
+    }
+    return;
+  }
+
+  const token = ++bookshelfSearchToken;
+  bookshelfIsSearching = true;
+  bookshelfFeedback = { type: '', message: 'Procurando capas e edições...' };
+  syncBookshelfModal();
+
+  const { candidates, year } = await searchBookCovers(title, author);
+  if (token !== bookshelfSearchToken) return;
+
+  bookshelfIsSearching = false;
+  bookshelfCoverCandidates = candidates;
+  bookshelfDetectedYear = year;
+
+  if (yearInput instanceof HTMLInputElement && !yearInput.value.trim() && year) {
+    yearInput.value = year;
+  }
+
+  const hasCustomPhoto = bookshelfSelectedCoverUrl.startsWith('data:image/');
+
+  if (candidates.length > 0) {
+    if (!hasCustomPhoto && !bookshelfUserClearedCover) {
+      bookshelfSelectedCoverUrl = candidates[0].coverUrl;
+    }
+    bookshelfFeedback = {
+      type: 'success',
+      message: `${candidates.length} capa(s) encontrada(s). A mais famosa já vem selecionada — clique em outra se preferir!`,
+    };
+  } else {
+    if (!hasCustomPhoto) {
+      bookshelfSelectedCoverUrl = '';
+    }
+    bookshelfFeedback = {
+      type: 'error',
+      message:
+        'Não encontrei capa automática para esse título. Você pode clicar em "Enviar foto" ou salvar sem capa.',
+    };
+  }
+
+  syncBookshelfModal();
+}
+
+async function triggerEditBookCoverSearch({ silentIfEmpty = false } = {}) {
+  const titleInput = document.getElementById('edit-book-title-input');
+  const authorInput = document.getElementById('edit-book-author-input');
+  const yearInput = document.getElementById('edit-book-year-input');
+
+  const title = titleInput instanceof HTMLInputElement ? titleInput.value.trim() : '';
+  const author = authorInput instanceof HTMLInputElement ? authorInput.value.trim() : '';
+
+  if (!title) {
+    if (!silentIfEmpty) {
+      editBookFeedback = {
+        type: 'error',
+        message: 'Digite o nome do livro para buscar capas.',
+      };
+      syncBookDetailModal();
+    }
+    return;
+  }
+
+  const token = ++editBookSearchToken;
+  editBookFeedback = { type: '', message: 'Procurando outras capas...' };
+  syncBookDetailModal();
+
+  const { candidates, year } = await searchBookCovers(title, author);
+  if (token !== editBookSearchToken) return;
+
+  editBookCoverCandidates = candidates;
+
+  if (yearInput instanceof HTMLInputElement && !yearInput.value.trim() && year) {
+    yearInput.value = year;
+  }
+
+  if (candidates.length > 0) {
+    if (!editBookSelectedCoverUrl) {
+      editBookSelectedCoverUrl = candidates[0].coverUrl;
+    }
+    editBookFeedback = {
+      type: 'success',
+      message: `${candidates.length} capa(s) encontrada(s). Clique em qualquer uma para trocar.`,
+    };
+  } else {
+    editBookFeedback = {
+      type: 'error',
+      message: 'Nenhuma capa extra encontrada. Você também pode enviar uma foto do dispositivo.',
+    };
+  }
+
+  syncBookDetailModal();
 }
 
 /* ==========================================================================
@@ -438,6 +1094,8 @@ function updateUI() {
     notice,
     saveOk,
   });
+  syncBookshelfModal();
+  syncBookDetailModal();
 }
 
 function reconcileStreak(shouldRender = false) {
@@ -510,6 +1168,391 @@ function bindRewardModalEvents() {
     if (event.key === 'Escape' && activeRewardModal) {
       closeRewardModal();
     }
+  });
+}
+
+/* ==========================================================================
+   EVENTOS DA ESTANTE CLICÁVEL DE LIVROS 2027 + POP-UP DE DETALHES/EDIÇÃO
+   ========================================================================== */
+
+function bindBookshelfEvents() {
+  const bindRoomShelfClick = (mountId) => {
+    const mount = document.getElementById(mountId);
+    if (!mount) return;
+
+    mount.addEventListener('click', (event) => {
+      const shelfTarget = event.target.closest(
+        '[data-room-layer="bookshelf"][data-open-bookshelf="true"]',
+      );
+      if (!shelfTarget) return;
+      openBookshelfModal();
+    });
+
+    mount.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const shelfTarget = event.target.closest(
+        '[data-room-layer="bookshelf"][data-open-bookshelf="true"]',
+      );
+      if (!shelfTarget) return;
+      event.preventDefault();
+      openBookshelfModal();
+    });
+  };
+
+  bindRoomShelfClick('room-preview-mount');
+  bindRoomShelfClick('avatar-today-mount');
+
+  // Elementos do Pop-up 1 (Estante)
+  const backdrop = document.getElementById('bookshelf-modal');
+  const xBtn = document.getElementById('bookshelf-modal-x-btn');
+  const toggleFormBtn = document.getElementById('bookshelf-toggle-form-btn');
+  const cancelFormBtn = document.getElementById('bookshelf-cancel-form-btn');
+  const searchBtn = document.getElementById('bookshelf-search-btn');
+  const clearCoverBtn = document.getElementById('bookshelf-clear-cover-btn');
+  const fileInput = document.getElementById('book-cover-file-input');
+  const form = document.getElementById('bookshelf-form');
+  const titleInput = document.getElementById('book-title-input');
+  const authorInput = document.getElementById('book-author-input');
+  const yearInput = document.getElementById('book-year-input');
+  const ratingInput = document.getElementById('book-rating-input');
+  const readDateInput = document.getElementById('book-read-date-input');
+  const rereadInput = document.getElementById('book-reread-input');
+  const reviewInput = document.getElementById('book-review-input');
+  const coverOptionsEl = document.getElementById('bookshelf-cover-options');
+  const gridEl = document.getElementById('bookshelf-grid');
+
+  // Elementos do Pop-up 2 (Detalhes + Edição)
+  const detailBackdrop = document.getElementById('book-detail-modal');
+  const detailXBtn = document.getElementById('book-detail-x-btn');
+  const detailCloseBtn = document.getElementById('book-detail-close-btn');
+  const detailEditBtn = document.getElementById('book-detail-edit-btn');
+  const detailDeleteBtn = document.getElementById('book-detail-delete-btn');
+  const detailCancelEditBtn = document.getElementById('book-detail-cancel-edit-btn');
+  const detailEditForm = document.getElementById('book-detail-edit-form');
+  const editTitleInput = document.getElementById('edit-book-title-input');
+  const editAuthorInput = document.getElementById('edit-book-author-input');
+  const editYearInput = document.getElementById('edit-book-year-input');
+  const editRatingInput = document.getElementById('edit-book-rating-input');
+  const editReadDateInput = document.getElementById('edit-book-read-date-input');
+  const editRereadInput = document.getElementById('edit-book-reread-input');
+  const editReviewInput = document.getElementById('edit-book-review-input');
+  const editSearchBtn = document.getElementById('edit-book-search-btn');
+  const editFileInput = document.getElementById('edit-book-cover-file-input');
+  const editClearCoverBtn = document.getElementById('edit-book-clear-cover-btn');
+  const editCoverOptionsEl = document.getElementById('edit-book-cover-options');
+
+  xBtn?.addEventListener('click', closeBookshelfModal);
+  backdrop?.addEventListener('click', (event) => {
+    if (event.target === backdrop) {
+      closeBookshelfModal();
+    }
+  });
+
+  detailXBtn?.addEventListener('click', closeBookDetailModal);
+  detailCloseBtn?.addEventListener('click', closeBookDetailModal);
+  detailBackdrop?.addEventListener('click', (event) => {
+    if (event.target === detailBackdrop) {
+      closeBookDetailModal();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || activeRewardModal) return;
+    if (activeBookDetailId) {
+      closeBookDetailModal();
+    } else if (bookshelfOpen) {
+      closeBookshelfModal();
+    }
+  });
+
+  toggleFormBtn?.addEventListener('click', () => {
+    bookshelfFormOpen = !bookshelfFormOpen;
+    bookshelfFeedback = null;
+    syncBookshelfModal();
+    if (bookshelfFormOpen && titleInput instanceof HTMLInputElement) {
+      titleInput.focus();
+    }
+  });
+
+  cancelFormBtn?.addEventListener('click', () => {
+    resetNewBookFormFields();
+    bookshelfFormOpen = false;
+    bookshelfFeedback = null;
+    syncBookshelfModal();
+  });
+
+  searchBtn?.addEventListener('click', () => {
+    bookshelfUserClearedCover = false;
+    triggerBookCoverSearch({ silentIfEmpty: false });
+  });
+
+  clearCoverBtn?.addEventListener('click', () => {
+    bookshelfSelectedCoverUrl = '';
+    bookshelfUserClearedCover = true;
+    if (fileInput instanceof HTMLInputElement) fileInput.value = '';
+    syncBookshelfModal();
+  });
+
+  fileInput?.addEventListener('change', async () => {
+    if (!(fileInput instanceof HTMLInputElement) || !fileInput.files?.[0]) return;
+    try {
+      const dataUrl = await readAndCompressCoverFile(fileInput.files[0]);
+      bookshelfSelectedCoverUrl = dataUrl;
+      bookshelfUserClearedCover = false;
+      bookshelfFeedback = {
+        type: 'success',
+        message: 'Foto carregada do seu dispositivo!',
+      };
+      syncBookshelfModal();
+    } catch (err) {
+      bookshelfFeedback = {
+        type: 'error',
+        message: err?.message || 'Não foi possível carregar essa imagem.',
+      };
+      syncBookshelfModal();
+    }
+  });
+
+  let autoSearchTimer = null;
+  const scheduleAutoSearch = () => {
+    bookshelfUserClearedCover = false;
+    if (autoSearchTimer) window.clearTimeout(autoSearchTimer);
+    autoSearchTimer = window.setTimeout(() => {
+      const t = titleInput instanceof HTMLInputElement ? titleInput.value.trim() : '';
+      const a = authorInput instanceof HTMLInputElement ? authorInput.value.trim() : '';
+      if (t.length >= 2 && (t.length >= 3 || a.length >= 2)) {
+        triggerBookCoverSearch({ silentIfEmpty: true });
+      }
+    }, 650);
+  };
+
+  titleInput?.addEventListener('input', scheduleAutoSearch);
+  authorInput?.addEventListener('input', scheduleAutoSearch);
+
+  coverOptionsEl?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-book-cover-choice]');
+    if (!btn) return;
+    const chosenUrl = btn.dataset.bookCoverChoice || '';
+    const chosenYear = btn.dataset.bookYearChoice || '';
+    bookshelfSelectedCoverUrl = chosenUrl;
+    bookshelfUserClearedCover = false;
+    if (yearInput instanceof HTMLInputElement && !yearInput.value.trim() && chosenYear) {
+      yearInput.value = chosenYear;
+    }
+    syncBookshelfModal();
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const title = titleInput instanceof HTMLInputElement ? titleInput.value.trim() : '';
+    const author = authorInput instanceof HTMLInputElement ? authorInput.value.trim() : '';
+
+    if (!title || !author) {
+      bookshelfFeedback = {
+        type: 'error',
+        message: 'Preencha o nome do livro e o autor.',
+      };
+      syncBookshelfModal();
+      return;
+    }
+
+    const rawRatingStr = ratingInput instanceof HTMLInputElement ? ratingInput.value.trim() : '';
+    const rawRating = rawRatingStr === '' ? 8 : Number(rawRatingStr);
+    const rating = Number.isFinite(rawRating)
+      ? Math.max(0, Math.min(10, Math.round(rawRating * 2) / 2))
+      : 8;
+
+    let coverUrl = bookshelfSelectedCoverUrl;
+    if (!coverUrl && !bookshelfUserClearedCover) {
+      bookshelfIsSearching = true;
+      bookshelfFeedback = { type: '', message: 'Buscando a capa mais famosa...' };
+      syncBookshelfModal();
+      const found = await searchBookCovers(title, author);
+      bookshelfIsSearching = false;
+      bookshelfCoverCandidates = found.candidates;
+      bookshelfDetectedYear = found.year;
+      coverUrl = found.candidates[0]?.coverUrl || '';
+    }
+
+    const yearVal =
+      (yearInput instanceof HTMLInputElement && yearInput.value.trim()) ||
+      bookshelfDetectedYear ||
+      '';
+    const readDate =
+      readDateInput instanceof HTMLInputElement ? readDateInput.value.trim() : '';
+    const isReread =
+      rereadInput instanceof HTMLInputElement ? Boolean(rereadInput.checked) : false;
+    const review =
+      reviewInput instanceof HTMLTextAreaElement ? reviewInput.value.trim() : '';
+
+    const newBook = {
+      id: `book-2027-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title,
+      author,
+      year: yearVal,
+      rating,
+      coverUrl,
+      readDate,
+      isReread,
+      review,
+      createdAt: new Date().toISOString(),
+      updatedAt: null,
+    };
+
+    state = {
+      ...state,
+      inventory: {
+        ...state.inventory,
+        books2027: [newBook, ...getBooks2027()],
+      },
+    };
+    persist();
+
+    resetNewBookFormFields();
+    bookshelfFormOpen = false;
+    bookshelfFeedback = {
+      type: 'success',
+      message: `"${title}" adicionado! Clique na capa dele quando quiser ver ou editar.`,
+    };
+    updateUI();
+  });
+
+  // Clicar em qualquer capa da grade abre o Pop-up 2 (Detalhes/Resenha)
+  gridEl?.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-open-book-detail]');
+    if (!card) return;
+    const bookId = card.dataset.openBookDetail;
+    if (bookId) {
+      openBookDetailModal(bookId);
+    }
+  });
+
+  // Eventos do Pop-up 2 (Visualizar / Editar / Trocar capa / Excluir)
+  detailEditBtn?.addEventListener('click', enterBookEditMode);
+
+  detailCancelEditBtn?.addEventListener('click', () => {
+    bookDetailEditing = false;
+    editBookFeedback = null;
+    syncBookDetailModal();
+  });
+
+  detailDeleteBtn?.addEventListener('click', () => {
+    const book = getBookById(activeBookDetailId);
+    if (!book) return;
+
+    state = {
+      ...state,
+      inventory: {
+        ...state.inventory,
+        books2027: getBooks2027().filter((b) => b.id !== book.id),
+      },
+    };
+    persist();
+    closeBookDetailModal();
+    bookshelfFeedback = {
+      type: 'success',
+      message: `"${book.title}" foi removido da estante.`,
+    };
+    updateUI();
+  });
+
+  editSearchBtn?.addEventListener('click', () => {
+    triggerEditBookCoverSearch({ silentIfEmpty: false });
+  });
+
+  editClearCoverBtn?.addEventListener('click', () => {
+    editBookSelectedCoverUrl = '';
+    if (editFileInput instanceof HTMLInputElement) editFileInput.value = '';
+    syncBookDetailModal();
+  });
+
+  editFileInput?.addEventListener('change', async () => {
+    if (!(editFileInput instanceof HTMLInputElement) || !editFileInput.files?.[0]) return;
+    try {
+      const dataUrl = await readAndCompressCoverFile(editFileInput.files[0]);
+      editBookSelectedCoverUrl = dataUrl;
+      editBookFeedback = {
+        type: 'success',
+        message: 'Nova foto carregada! Clique em "Salvar alterações" para aplicar.',
+      };
+      syncBookDetailModal();
+    } catch (err) {
+      editBookFeedback = {
+        type: 'error',
+        message: err?.message || 'Não foi possível carregar essa imagem.',
+      };
+      syncBookDetailModal();
+    }
+  });
+
+  editCoverOptionsEl?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-edit-book-cover-choice]');
+    if (!btn) return;
+    const chosenUrl = btn.dataset.editBookCoverChoice || '';
+    const chosenYear = btn.dataset.bookYearChoice || '';
+    editBookSelectedCoverUrl = chosenUrl;
+    if (editYearInput instanceof HTMLInputElement && !editYearInput.value.trim() && chosenYear) {
+      editYearInput.value = chosenYear;
+    }
+    syncBookDetailModal();
+  });
+
+  detailEditForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const currentBook = getBookById(activeBookDetailId);
+    if (!currentBook) return;
+
+    const title = editTitleInput instanceof HTMLInputElement ? editTitleInput.value.trim() : '';
+    const author = editAuthorInput instanceof HTMLInputElement ? editAuthorInput.value.trim() : '';
+
+    if (!title || !author) {
+      editBookFeedback = {
+        type: 'error',
+        message: 'Nome do livro e autor não podem ficar vazios.',
+      };
+      syncBookDetailModal();
+      return;
+    }
+
+    const rawRatingStr =
+      editRatingInput instanceof HTMLInputElement ? editRatingInput.value.trim() : '';
+    const rawRating = rawRatingStr === '' ? currentBook.rating : Number(rawRatingStr);
+    const rating = Number.isFinite(rawRating)
+      ? Math.max(0, Math.min(10, Math.round(rawRating * 2) / 2))
+      : currentBook.rating;
+
+    const updatedBook = {
+      ...currentBook,
+      title,
+      author,
+      year: editYearInput instanceof HTMLInputElement ? editYearInput.value.trim() : currentBook.year,
+      rating,
+      readDate:
+        editReadDateInput instanceof HTMLInputElement ? editReadDateInput.value.trim() : '',
+      isReread:
+        editRereadInput instanceof HTMLInputElement ? Boolean(editRereadInput.checked) : false,
+      review:
+        editReviewInput instanceof HTMLTextAreaElement ? editReviewInput.value.trim() : '',
+      coverUrl: editBookSelectedCoverUrl,
+      updatedAt: new Date().toISOString(),
+    };
+
+    state = {
+      ...state,
+      inventory: {
+        ...state.inventory,
+        books2027: getBooks2027().map((b) => (b.id === updatedBook.id ? updatedBook : b)),
+      },
+    };
+    persist();
+
+    bookDetailEditing = false;
+    editBookFeedback = null;
+    bookshelfFeedback = {
+      type: 'success',
+      message: `"${updatedBook.title}" atualizado!`,
+    };
+    updateUI();
   });
 }
 
@@ -678,6 +1721,11 @@ function bindResetEvents() {
 
   confirmBtn.addEventListener('click', () => {
     clearModalQueue();
+    bookshelfOpen = false;
+    bookshelfFormOpen = false;
+    resetNewBookFormFields();
+    bookshelfFeedback = null;
+    closeBookDetailModal();
     state = resetState();
     wardrobeHairTab = 'boy';
     avatarTab = 'wardrobe';
@@ -715,7 +1763,8 @@ function bindResetEvents() {
       event.key === 'Escape' &&
       !confirmBox.hidden &&
       !isOnboardingActive() &&
-      !activeRewardModal
+      !activeRewardModal &&
+      !bookshelfOpen
     ) {
       setConfirmOpen(false, true);
     }
@@ -731,7 +1780,7 @@ function bindResetEvents() {
 }
 
 /* ==========================================================================
-   RESGATE DE CÓDIGO PROMOCIONAL (COM POP-UP + DEV-TUDO)
+   RESGATE DE CÓDIGO PROMOCIONAL (COM POP-UP + LELECA + DEV-TUDO)
    ========================================================================== */
 
 function bindPromoCodeEvents() {
@@ -789,6 +1838,13 @@ function bindPromoCodeEvents() {
       for (const item of rewards.items) {
         previews.push({ kind: 'item', item, label: item.name });
         summaryParts.push(item.name);
+      }
+      if (
+        result.state.inventory?.bookshelfUnlocked &&
+        String(result.code || '').toLowerCase() === 'leleca'
+      ) {
+        badges.push({ text: 'ESTANTE 2027 LIBERADA', className: 'badge--done' });
+        summaryParts.push('Estante 2027 clicável');
       }
       if (rewards.coins > 0) {
         previews.push({ kind: 'coins', label: `+${rewards.coins} moedas` });
@@ -862,11 +1918,12 @@ function bindPromoCodeEvents() {
 }
 
 /* ==========================================================================
-   EVENTOS PRINCIPAIS DAS 5 ABAS + FOTOS + NOVIDADES
+   EVENTOS PRINCIPAIS DAS 5 ABAS + FOTOS + NOVIDADES + ESTANTE 2027
    ========================================================================== */
 
 function bindEvents() {
   bindRewardModalEvents();
+  bindBookshelfEvents();
   bindOnboardingEvents();
   bindResetEvents();
   bindPromoCodeEvents();

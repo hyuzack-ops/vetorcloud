@@ -831,6 +831,15 @@ export const SHOP_ITEMS = Object.freeze([
     starter: false,
     showInShop: true,
   }),
+  buildItem({
+    id: 'acc-delphox-wand',
+    layer: 'accessory',
+    name: 'Varinha de Delphox',
+    price: 20,
+    xpReward: 10,
+    starter: false,
+    showInShop: true,
+  }),
 
   // Mascotes
   buildItem({
@@ -1078,6 +1087,32 @@ export const SHOP_ITEMS = Object.freeze([
     starter: false,
     showInShop: true,
   }),
+  buildItem({
+    id: 'desk-diary',
+    layer: 'roomDeskSetup',
+    name: 'Diário',
+    price: 10,
+    xpReward: 10,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'desk-notebook',
+    layer: 'roomDeskSetup',
+    name: 'Notebook',
+    price: 110,
+    xpReward: 35,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'desk-vanity-l',
+    layer: 'roomDeskSetup',
+    name: 'Penteadeira em L (leleca)',
+    price: 0,
+    starter: false,
+    showInShop: false,
+  }),
 
   // Pegadinha da Loja
   buildItem({
@@ -1163,6 +1198,15 @@ export const SHOP_ITEMS = Object.freeze([
     name: 'Pelúcia de Pimenta',
     price: 40,
     xpReward: 14,
+    starter: false,
+    showInShop: true,
+  }),
+  buildItem({
+    id: 'plush-sylveon',
+    layer: 'roomPlushie',
+    name: 'Pelúcia Sylveon',
+    price: 50,
+    xpReward: 16,
     starter: false,
     showInShop: true,
   }),

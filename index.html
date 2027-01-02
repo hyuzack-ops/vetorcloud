@@ -795,10 +795,10 @@
 
             <div class="room-showcase-meta">
               <div class="equipped-list room-summary-grid" id="room-equipped-summary"></div>
-              <div class="duo-slot">
+              <div class="duo-slot" id="bookshelf-slot">
                 <div class="duo-slot-text">
-                  <p class="duo-slot-title">Estante de leitura · Em breve</p>
-                  <p class="duo-slot-desc">Sua estante no canto direito vai guardar os livros que você ler.</p>
+                  <p class="duo-slot-title" id="bookshelf-slot-title">Estante de leitura · Em breve</p>
+                  <p class="duo-slot-desc" id="bookshelf-slot-desc">Sua estante no canto direito vai guardar os livros que você ler.</p>
                 </div>
               </div>
             </div>
@@ -985,6 +985,235 @@
         <button class="btn btn--soft btn--sm" type="button" id="reward-modal-action-btn" hidden>Ir para Avatar</button>
         <button class="btn btn--primary btn--sm" type="button" id="reward-modal-close-btn">Fechar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       POP-UP 1: ESTANTE DE LIVROS 2027 (ESTILO LETTERBOXD)
+       ======================================================================== -->
+  <div
+    class="reward-modal-backdrop"
+    id="bookshelf-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bookshelf-modal-title"
+    hidden
+  >
+    <div class="card reward-modal-card bookshelf-modal-card">
+      <div class="reward-modal-head">
+        <span class="px-micro reward-modal-eyebrow">ESTANTE DE 2027</span>
+        <button class="icon-btn" type="button" id="bookshelf-modal-x-btn" aria-label="Fechar estante">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bookshelf-header-row">
+        <div>
+          <h2 class="reward-modal-title" id="bookshelf-modal-title">Livros lidos em 2027</h2>
+          <p class="code-desc">Clique na capa de qualquer livro para ler sua resenha, ver quando leu ou trocar a capa.</p>
+        </div>
+
+        <div class="bookshelf-stats-row">
+          <span class="badge badge--reward"><span class="px-micro" id="bookshelf-count-badge">0 LIVROS</span></span>
+          <button class="btn btn--primary btn--sm" type="button" id="bookshelf-toggle-form-btn">+ Novo livro</button>
+        </div>
+      </div>
+
+      <div class="bookshelf-form-box" id="bookshelf-form-box" hidden>
+        <form class="bookshelf-form" id="bookshelf-form" autocomplete="off">
+          <div class="bookshelf-form-grid">
+            <div class="form-field">
+              <label class="form-label" for="book-title-input">Nome do livro</label>
+              <input class="input" type="text" id="book-title-input" placeholder="Ex.: Água Viva" maxlength="180" required>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="book-author-input">Autor(a)</label>
+              <input class="input" type="text" id="book-author-input" placeholder="Ex.: Clarice Lispector" maxlength="120" required>
+            </div>
+          </div>
+
+          <div class="bookshelf-form-grid bookshelf-form-grid--3">
+            <div class="form-field">
+              <label class="form-label" for="book-year-input">Ano de lançamento</label>
+              <input class="input" type="number" id="book-year-input" placeholder="Automático" min="1000" max="2027">
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="book-rating-input">Nota (0–10)</label>
+              <input class="input" type="number" id="book-rating-input" min="0" max="10" step="0.5" value="8">
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="book-read-date-input">Quando leu (opcional)</label>
+              <input class="input" type="date" id="book-read-date-input">
+            </div>
+          </div>
+
+          <div class="bookshelf-check-row">
+            <label class="bookshelf-check-pill" for="book-reread-input">
+              <input type="checkbox" id="book-reread-input">
+              <span>É uma releitura</span>
+            </label>
+
+            <button class="btn btn--soft btn--sm" type="button" id="bookshelf-search-btn">Buscar capas</button>
+          </div>
+
+          <div class="bookshelf-cover-panel" id="bookshelf-cover-panel">
+            <div class="bookshelf-cover-panel-head">
+              <span class="form-label" id="bookshelf-cover-label">Capas encontradas (a mais famosa já vem selecionada)</span>
+              <div class="bookshelf-cover-tools">
+                <label class="btn btn--sm" for="book-cover-file-input">Enviar foto</label>
+                <input class="sr-only" type="file" id="book-cover-file-input" accept="image/*">
+                <button class="btn btn--sm" type="button" id="bookshelf-clear-cover-btn" hidden>Sem capa</button>
+              </div>
+            </div>
+            <div class="bookshelf-cover-options" id="bookshelf-cover-options"></div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="book-review-input">Resenha (opcional)</label>
+            <textarea
+              class="textarea"
+              id="book-review-input"
+              placeholder="O que achou do livro? Escreva suas impressões, citações favoritas..."
+              maxlength="2000"
+            ></textarea>
+          </div>
+
+          <div class="bookshelf-form-actions">
+            <button class="btn btn--sm" type="button" id="bookshelf-cancel-form-btn">Cancelar</button>
+            <button class="btn btn--primary btn--sm" type="submit" id="bookshelf-add-btn">Salvar na estante</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="code-feedback" id="bookshelf-feedback" role="status" aria-live="polite" hidden></p>
+
+      <div class="bookshelf-grid" id="bookshelf-grid"></div>
+      <p class="empty-state" id="bookshelf-empty" hidden>
+        Nenhum livro registrado em 2027 ainda. Clique em "+ Novo livro" para começar sua estante!
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       POP-UP 2: DETALHES DO LIVRO, RESENHA E EDIÇÃO
+       ======================================================================== -->
+  <div
+    class="reward-modal-backdrop book-detail-backdrop"
+    id="book-detail-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="book-detail-title"
+    hidden
+  >
+    <div class="card reward-modal-card book-detail-card">
+      <div class="reward-modal-head">
+        <span class="px-micro reward-modal-eyebrow" id="book-detail-eyebrow">LEITURA DE 2027</span>
+        <button class="icon-btn" type="button" id="book-detail-x-btn" aria-label="Fechar detalhes do livro">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modo visualização -->
+      <div id="book-detail-view-wrap">
+        <div class="book-detail-view">
+          <div class="book-detail-poster" id="book-detail-poster"></div>
+
+          <div class="book-detail-info">
+            <h2 class="book-detail-title" id="book-detail-title"></h2>
+            <p class="book-detail-author" id="book-detail-author"></p>
+            <div class="book-detail-badges" id="book-detail-badges"></div>
+
+            <div class="book-detail-review-box">
+              <p class="book-detail-review-label">Resenha</p>
+              <p class="book-detail-review-text" id="book-detail-review-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="book-detail-actions">
+          <button class="btn btn--danger-outline btn--sm" type="button" id="book-detail-delete-btn">Remover livro</button>
+          <div class="book-detail-actions-right">
+            <button class="btn btn--soft btn--sm" type="button" id="book-detail-edit-btn">Editar / Trocar capa</button>
+            <button class="btn btn--primary btn--sm" type="button" id="book-detail-close-btn">Fechar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modo edição -->
+      <form class="bookshelf-form" id="book-detail-edit-form" autocomplete="off" hidden>
+        <div class="bookshelf-form-grid">
+          <div class="form-field">
+            <label class="form-label" for="edit-book-title-input">Nome do livro</label>
+            <input class="input" type="text" id="edit-book-title-input" maxlength="180" required>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="edit-book-author-input">Autor(a)</label>
+            <input class="input" type="text" id="edit-book-author-input" maxlength="120" required>
+          </div>
+        </div>
+
+        <div class="bookshelf-form-grid bookshelf-form-grid--3">
+          <div class="form-field">
+            <label class="form-label" for="edit-book-year-input">Ano de lançamento</label>
+            <input class="input" type="number" id="edit-book-year-input" min="1000" max="2027">
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="edit-book-rating-input">Nota (0–10)</label>
+            <input class="input" type="number" id="edit-book-rating-input" min="0" max="10" step="0.5">
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="edit-book-read-date-input">Quando leu</label>
+            <input class="input" type="date" id="edit-book-read-date-input">
+          </div>
+        </div>
+
+        <div class="bookshelf-check-row">
+          <label class="bookshelf-check-pill" for="edit-book-reread-input">
+            <input type="checkbox" id="edit-book-reread-input">
+            <span>É uma releitura</span>
+          </label>
+
+          <button class="btn btn--soft btn--sm" type="button" id="edit-book-search-btn">Buscar outras capas</button>
+        </div>
+
+        <div class="bookshelf-cover-panel">
+          <div class="bookshelf-cover-panel-head">
+            <span class="form-label">Escolha outra capa</span>
+            <div class="bookshelf-cover-tools">
+              <label class="btn btn--sm" for="edit-book-cover-file-input">Enviar foto</label>
+              <input class="sr-only" type="file" id="edit-book-cover-file-input" accept="image/*">
+              <button class="btn btn--sm" type="button" id="edit-book-clear-cover-btn">Sem capa</button>
+            </div>
+          </div>
+          <p class="code-feedback" id="edit-book-feedback" role="status" aria-live="polite" hidden></p>
+          <div class="bookshelf-cover-options" id="edit-book-cover-options"></div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="edit-book-review-input">Resenha</label>
+          <textarea
+            class="textarea"
+            id="edit-book-review-input"
+            placeholder="Escreva o que achou deste livro..."
+            maxlength="2000"
+          ></textarea>
+        </div>
+
+        <div class="bookshelf-form-actions">
+          <button class="btn btn--sm" type="button" id="book-detail-cancel-edit-btn">Cancelar</button>
+          <button class="btn btn--primary btn--sm" type="submit" id="book-detail-save-btn">Salvar alterações</button>
+        </div>
+      </form>
     </div>
   </div>
 

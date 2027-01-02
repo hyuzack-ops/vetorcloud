@@ -18,6 +18,21 @@ export const PROMO_CODES = Object.freeze([
   }),
 
   Object.freeze({
+    code: 'leleca',
+    label: 'Cantinho da Leleca',
+    description:
+      'Libera a Penteadeira em L (com espelho, maquiagem, diário e notebook) e habilita a estante clicável para livros de 2027.',
+    active: true,
+    unlockBookshelf: true,
+    rewards: Object.freeze({
+      coins: 0,
+      shields: 0,
+      xp: 0,
+      itemIds: Object.freeze(['desk-vanity-l']),
+    }),
+  }),
+
+  Object.freeze({
     code: 'teste-5000',
     label: 'Pacote de Testes',
     description: 'Entrega +5.000 moedas para testar os itens e poções da loja.',

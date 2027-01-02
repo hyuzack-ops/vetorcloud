@@ -1,8 +1,9 @@
 /**
  * VetorCloud — js/ui/room.js
  * Renderizador pixel art 72×44 em camadas (perspectiva 2.5D) usando SVG.
- * Schema v6+: inclui Adesivo 67 HD (LV 07), Quadro O Um Anel HD (LV 20),
- * Quarto Floresta (LV 40) e pelúcia de Pimenta.
+ * Schema v7+: inclui Adesivo 67 HD (LV 07), Quadro O Um Anel HD (LV 20),
+ * Quarto Floresta (LV 40), pelúcias (Pimenta + Sylveon), Diário, Notebook
+ * e Mesa/Penteadeira em L (código "leleca").
  */
 
 import { createAvatarSvg } from './avatar.js';
@@ -799,23 +800,47 @@ const ROOM_PLUSHIES = {
     swatch: '#D92D20',
     previewViewBox: '17 24 8 9',
     rects: [
-      // Cabinho verde
       r(20, 25, 1, 1, '#3D8C40'),
       r(19, 26, 3, 1, '#4E9E52'),
-      // Corpo curvo vermelho com brilho
       r(18, 27, 4, 2, '#D92D20'),
       r(19, 27, 1, 1, '#FF6B5C'),
       r(19, 29, 3, 2, '#C2271B'),
       r(20, 31, 2, 1, '#A11E14'),
-      // Olhinhos fofos
       r(19, 28, 1, 1, '#1A1412'),
       r(21, 28, 1, 1, '#1A1412'),
+    ],
+  },
+
+  'plush-sylveon': {
+    label: 'Pelúcia Sylveon',
+    swatch: '#F4A6C1',
+    previewViewBox: '7 24 10 10',
+    rects: [
+      // Orelhas longas rosa com interior azul
+      r(9, 25, 1, 2, '#F4A6C1'),
+      r(10, 25, 1, 1, '#6CC4F2'),
+      r(14, 25, 1, 2, '#F4A6C1'),
+      r(13, 25, 1, 1, '#6CC4F2'),
+      // Cabecinha branca + lacinho rosa
+      r(10, 27, 4, 2, '#FFFFFF'),
+      r(13, 26, 2, 1, '#F4A6C1'),
+      // Olhinhos azuis
+      r(10, 28, 1, 1, '#3EA8DE'),
+      r(13, 28, 1, 1, '#3EA8DE'),
+      // Fita lateral azul/rosa
+      r(8, 28, 1, 2, '#FFFFFF'),
+      r(8, 30, 1, 1, '#6CC4F2'),
+      // Corpo e laço no peito
+      r(10, 29, 4, 3, '#FFFFFF'),
+      r(11, 29, 2, 1, '#F4A6C1'),
+      r(10, 32, 1, 1, '#F4A6C1'),
+      r(13, 32, 1, 1, '#F4A6C1'),
     ],
   },
 };
 
 /* ==========================================================================
-8. SETUP DA MESA DE COMPUTADOR
+8. SETUP DA MESA DE COMPUTADOR / PENTEADEIRA EM L
    ========================================================================== */
 
 const ROOM_DESK_SETUPS = {
@@ -859,6 +884,63 @@ const ROOM_DESK_SETUPS = {
       r(62, 29, 2, 1, '#4A4644'),
       r(65, 25, 3, 5, '#26201D'),
       r(66, 26, 1, 3, '#D946A8'),
+    ],
+  },
+
+  'desk-diary': {
+    label: 'Diário',
+    swatch: '#C24136',
+    previewViewBox: '50 26 20 8',
+    rects: [
+      r(55, 28, 6, 3, '#C24136'),
+      r(56, 28, 4, 1, '#E06B60'),
+      r(55, 31, 6, 1, '#F5EFE6'),
+      r(59, 29, 1, 2, '#E8C538'),
+    ],
+  },
+
+  'desk-notebook': {
+    label: 'Notebook',
+    swatch: '#4A5568',
+    previewViewBox: '50 22 20 12',
+    rects: [
+      r(54, 24, 10, 6, '#2D3748'),
+      r(55, 25, 8, 4, '#90CDF4'),
+      r(56, 26, 3, 1, '#EBF8FF'),
+      r(52, 30, 14, 2, '#4A5568'),
+      r(54, 30, 10, 1, '#A0AEC0'),
+    ],
+  },
+
+  // Upgrade exclusivo do código "leleca": Mesa/Penteadeira em L com espelho, maquiagem, diário e notebook
+  'desk-vanity-l': {
+    label: 'Penteadeira em L (leleca)',
+    swatch: '#F4C2D7',
+    previewViewBox: '45 19 26 22',
+    rects: [
+      // Extensão em L da mesa
+      r(46, 31, 6, 2, '#B3855E'),
+      r(46, 33, 6, 6, '#7A5337'),
+      // Espelho iluminado na parede/fundo
+      r(53, 20, 8, 9, '#E2C99A'),
+      r(54, 21, 6, 7, '#E6F4FA'),
+      r(55, 22, 2, 4, '#FFFFFF'),
+      r(52, 21, 1, 1, '#FFF5B8'),
+      r(61, 21, 1, 1, '#FFF5B8'),
+      r(52, 26, 1, 1, '#FFF5B8'),
+      r(61, 26, 1, 1, '#FFF5B8'),
+      // Coisinhas de maquiagem
+      r(53, 29, 1, 2, '#D9468F'), // batom
+      r(55, 29, 2, 2, '#F4A6C1'), // paleta
+      r(58, 29, 1, 2, '#E8C538'), // pincel/frasco
+      // Notebook aberto
+      r(61, 25, 6, 5, '#2D3748'),
+      r(62, 26, 4, 3, '#90CDF4'),
+      r(60, 30, 8, 1, '#4A5568'),
+      // Diário na lateral em L
+      r(47, 29, 4, 2, '#C24136'),
+      r(48, 30, 2, 1, '#F5EFE6'),
+      r(49, 29, 1, 1, '#E8C538'),
     ],
   },
 };

@@ -22,7 +22,7 @@ export const SCHEMA_VERSION = 7;
 
 const VALID_WEIGHTS = new Set(['small', 'medium', 'large', 'weekly']);
 const VALID_FILTERS = new Set(['all', 'small', 'medium', 'large', 'weekly']);
-const VALID_GENDERS = new Set(['boy', 'girl']);
+const VALID_GENDERS = new Set(['boy', 'girl', 'nonbinary']);
 
 /**
  * Gera sempre um objeto novo para o estado inicial (Schema v7).
@@ -84,6 +84,8 @@ export function createDefaultState() {
       claimedLevelRewards: [],
       unlockedTitles: [],
       equippedTitle: null,
+      bookshelfUnlocked: false,
+      books2027: [],
     },
 
     stats: {
@@ -147,6 +149,81 @@ function sanitizeUnlockedTitles(rawTitles) {
     .map((id) => id.trim())
     .filter((id) => Boolean(getTitleById(id)));
   return [...new Set(valid)];
+}
+
+function sanitizeCoverUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  return '';
+}
+
+function sanitizeBooks2027(rawBooks) {
+  if (!Array.isArray(rawBooks)) return [];
+  const seenIds = new Set();
+  const valid = [];
+
+  for (const rawBook of rawBooks) {
+    if (!rawBook || typeof rawBook !== 'object') continue;
+    const id =
+      typeof rawBook.id === 'string' && rawBook.id.trim()
+        ? rawBook.id.trim()
+        : null;
+    const title =
+      typeof rawBook.title === 'string' && rawBook.title.trim()
+        ? rawBook.title.trim().slice(0, 180)
+        : null;
+    const author =
+      typeof rawBook.author === 'string' && rawBook.author.trim()
+        ? rawBook.author.trim().slice(0, 120)
+        : null;
+
+    if (!id || !title || !author || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const hasRating =
+      rawBook.rating !== '' &&
+      rawBook.rating !== null &&
+      rawBook.rating !== undefined;
+    const rawRating = hasRating ? Number(rawBook.rating) : NaN;
+    const rating = Number.isFinite(rawRating)
+      ? Math.max(0, Math.min(10, Math.round(rawRating * 2) / 2))
+      : 8;
+
+    const rawReadDate =
+      typeof rawBook.readDate === 'string' ? rawBook.readDate.trim() : '';
+    const readDate = isValidDateKey(rawReadDate) ? rawReadDate : '';
+
+    valid.push({
+      id,
+      title,
+      author,
+      year:
+        typeof rawBook.year === 'string' || typeof rawBook.year === 'number'
+          ? String(rawBook.year).trim().slice(0, 10)
+          : '',
+      rating,
+      coverUrl: sanitizeCoverUrl(rawBook.coverUrl),
+      readDate,
+      isReread: Boolean(rawBook.isReread),
+      review:
+        typeof rawBook.review === 'string'
+          ? rawBook.review.trim().slice(0, 2000)
+          : '',
+      createdAt:
+        typeof rawBook.createdAt === 'string' ? rawBook.createdAt : null,
+      updatedAt:
+        typeof rawBook.updatedAt === 'string' ? rawBook.updatedAt : null,
+    });
+  }
+
+  return valid;
 }
 
 function sanitizeXpBoost(rawBoost) {
@@ -310,6 +387,11 @@ function sanitizeState(raw) {
     return [...new Set(valid)];
   };
 
+  const redeemedCodes = sanitizeRedeemedCodes(rawInventory.redeemedCodes);
+  const bookshelfUnlocked =
+    Boolean(rawInventory.bookshelfUnlocked) || redeemedCodes.includes('leleca');
+  const books2027 = sanitizeBooks2027(rawInventory.books2027);
+
   const unlockedTitles = sanitizeUnlockedTitles(rawInventory.unlockedTitles);
   const unlockedTitleSet = new Set(unlockedTitles);
   const rawEquippedTitle =
@@ -396,10 +478,12 @@ function sanitizeState(raw) {
       },
       shields: toNonNegativeInt(rawInventory.shields, defaults.inventory.shields),
       xpBoost: sanitizeXpBoost(rawInventory.xpBoost),
-      redeemedCodes: sanitizeRedeemedCodes(rawInventory.redeemedCodes),
+      redeemedCodes,
       claimedLevelRewards: sanitizeClaimedLevels(rawInventory.claimedLevelRewards),
       unlockedTitles,
       equippedTitle,
+      bookshelfUnlocked,
+      books2027,
     },
 
     stats: {

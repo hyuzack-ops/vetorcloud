@@ -1,9 +1,9 @@
 /**
  * VetorCloud — js/ui/avatar.js
  * Renderizador pixel art 32×32 em camadas usando SVG (shape-rendering: crispEdges).
- * Schema v7+: 18 cortes de cabelo, 13 acessórios combináveis em múltipla escolha
- * (inclui Máscara Hollow Knight e Máscara da Hornet), camisa listrada P&B,
- * mascote Pantera e recompensas de Nível (LV 15 ao LV 50).
+ * Schema v7+: 18 cortes de cabelo, 14 acessórios combináveis em múltipla escolha
+ * (inclui Máscara Hollow Knight, Máscara da Hornet e Varinha de Delphox),
+ * camisa listrada P&B, mascote Pantera e recompensas de Nível (LV 15 ao LV 50).
  */
 
 export const AVATAR_SIZE = 32;
@@ -378,7 +378,6 @@ function expandPatternRects(rects, palette) {
             fill = rect.fill === 'H' ? '#383032' : rect.fill === 'S' ? '#120E0F' : '#1E191B';
           }
         } else if (palette.pattern === 'leopard') {
-          // Rosetas clássicas de oncinha, bem espaçadas e sem ruído excessivo
           const isSpotCore =
             (px === 12 && py === 7) ||
             (px === 18 && py === 8) ||
@@ -1194,7 +1193,7 @@ function buildBottomRects(bottomId, skinId) {
 }
 
 /* ==========================================================================
-9. ACESSÓRIOS COMBINÁVEIS (13 opções — múltipla escolha!)
+9. ACESSÓRIOS COMBINÁVEIS (14 opções — múltipla escolha!)
    ========================================================================== */
 
 const ACCESSORY_RENDER_ORDER = [
@@ -1211,6 +1210,7 @@ const ACCESSORY_RENDER_ORDER = [
   'acc-headphones',
   'acc-hollow-knight',
   'acc-hornet',
+  'acc-delphox-wand',
 ];
 
 const ACCESSORIES = {
@@ -1390,6 +1390,23 @@ const ACCESSORIES = {
       r(17, 14, 2, 1, '#18171A'),
     ],
   },
+  'acc-delphox-wand': {
+    label: 'Varinha de Delphox',
+    swatch: '#F26B21',
+    previewViewBox: '21 13 9 14',
+    rects: [
+      // Chama no topo do graveto
+      r(26, 14, 1, 2, '#FF9E2C'),
+      r(25, 15, 2, 2, '#F25C19'),
+      r(26, 16, 1, 1, '#FFE869'),
+      // Graveto curvo com bifurcação
+      r(25, 17, 1, 2, '#7D5432'),
+      r(24, 18, 1, 1, '#5E3D22'),
+      r(24, 19, 1, 3, '#7D5432'),
+      r(23, 22, 1, 3, '#634125'),
+      r(22, 25, 1, 1, '#4A2F19'),
+    ],
+  },
 };
 
 /* ==========================================================================
@@ -1430,22 +1447,18 @@ const PETS = {
     swatch: '#1B1A1F',
     previewViewBox: '1 19 10 11',
     rects: [
-      // Orelhas triangulares
       r(3, 20, 1, 1, '#1B1A1F'),
       r(8, 20, 1, 1, '#1B1A1F'),
       r(3, 21, 6, 3, '#1B1A1F'),
       r(4, 21, 1, 1, '#2E2C35'),
       r(7, 21, 1, 1, '#2E2C35'),
-      // Olhos âmbar/amarelos brilhantes
       r(4, 22, 1, 1, '#F2C14E'),
       r(7, 22, 1, 1, '#F2C14E'),
       r(5, 23, 2, 1, '#4D3B47'),
-      // Corpo e patinhas
       r(3, 24, 6, 4, '#1B1A1F'),
       r(4, 25, 4, 2, '#28262E'),
       r(3, 28, 2, 1, '#1B1A1F'),
       r(7, 28, 2, 1, '#1B1A1F'),
-      // Rabinho curvo
       r(9, 26, 1, 2, '#1B1A1F'),
       r(10, 25, 1, 1, '#2E2C35'),
     ],

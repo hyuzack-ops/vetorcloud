@@ -2,7 +2,7 @@
  * VetorCloud — js/logic/economy.js
  * Regras puras de XP, níveis progressivos (LV 1 ao 50), moedas, loja,
  * escudos, poções de XP, equipamento (Avatar + acessórios combináveis + Quarto),
- * títulos e códigos (Schema v7).
+ * títulos e códigos (Schema v7+).
  */
 
 import {
@@ -56,6 +56,23 @@ const VALID_ROOM_SINGLE_LAYERS = Object.freeze(
 const ROOM_COLLECTION_FIELD_BY_LAYER = Object.freeze({
   roomPlushie: 'plushies',
   roomSticker: 'stickers',
+});
+
+const SECRET_PROMO_CODES = Object.freeze({
+  LELECA: Object.freeze({
+    code: 'LELECA',
+    title: 'Cantinho da Leleca',
+    label: 'Cantinho da Leleca',
+    description:
+      'Liberou a Penteadeira em L (com espelho, maquiagem, diário e notebook) e a estante clicável para seus livros de 2027.',
+    unlockBookshelf: true,
+    rewards: Object.freeze({
+      coins: 0,
+      shields: 0,
+      xp: 0,
+      itemIds: ['desk-vanity-l'],
+    }),
+  }),
 });
 
 function cloneState(state) {
@@ -563,7 +580,7 @@ export function buyPotion(state, potionId) {
 }
 
 /**
- * Resgata um código promocional de uso único (inclui suporte ao modo `unlockAll` / `targetLevel`).
+ * Resgata um código promocional de uso único (inclui suporte ao modo `unlockAll` / `targetLevel` e `LELECA`).
  */
 export function redeemCode(state, rawCode) {
   const normalized = normalizePromoCode(rawCode);
@@ -582,7 +599,7 @@ export function redeemCode(state, rawCode) {
     return { ok: false, reason: 'already_redeemed', code: normalized, state };
   }
 
-  const entry = getPromoCode(normalized);
+  const entry = getPromoCode(normalized) || SECRET_PROMO_CODES[normalized] || null;
   if (!entry) {
     return { ok: false, reason: 'invalid_code', code: normalized, state };
   }
@@ -619,7 +636,6 @@ export function redeemCode(state, rawCode) {
     nextState.inventory.unlockedTitles = [
       ...new Set([...(nextState.inventory.unlockedTitles || []), ...allTitleIds]),
     ];
-    // Marca os níveis até o alvo como resgatados para não disparar 49 pop-ups de uma vez
     const maxClaim = Math.max(MAX_REWARD_LEVEL, targetLevel || MAX_REWARD_LEVEL);
     const claimedSet = new Set(nextState.inventory.claimedLevelRewards || []);
     for (let lvl = 2; lvl <= maxClaim; lvl += 1) {
@@ -637,6 +653,13 @@ export function redeemCode(state, rawCode) {
         ownedSet.add(item.id);
         grantedItems.push(item);
       }
+    }
+  }
+
+  if (entry.unlockBookshelf || normalized === 'LELECA') {
+    nextState.inventory.bookshelfUnlocked = true;
+    if (nextState.inventory.room && typeof nextState.inventory.room === 'object') {
+      nextState.inventory.room.roomDeskSetup = 'desk-vanity-l';
     }
   }
 
